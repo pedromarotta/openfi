@@ -1,0 +1,38 @@
+# Secrets — never commit
+.env
+*.env
+!.env.example
+
+# Captured traffic may contain tokens / account data — keep local only
+captures/*
+!captures/.gitkeep
+*.har
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local SQLite store (account data — keep local only)
+finance.db
+finance.db-*
+
+# Scheduled-sync logs (LaunchAgent output)
+logs/
+
+# Playwright
+playwright-state/
+*.storage.json
+
+# Unrelated other-project archive that lives in this folder — keep untracked
+files.zip
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

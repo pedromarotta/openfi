@@ -1,0 +1,8 @@
+{
+  "_note": "Structure verified from a real response (redacted). Real shape is {IsError, Model:{CantidadCuentas, Html}}; accounts are rendered HTML (div.sm-box with LinkToMovimientos(index,'code') + aria-label 'Acceso a <type> número <d d d> saldo <amount>'). Numbers are fake; balances chosen to exercise es-AR parsing.",
+  "IsError": false,
+  "Model": {
+    "CantidadCuentas": 2,
+    "Html": "<div class=\"sm-box\" onclick=\"LinkToMovimientos(2, &#39;USD&#39;)\" role=\"button\" tabindex=\"0\" aria-label=\"Acceso a Caja Ahorro dólares número 0 0 0 0 0 0 0 0 0 0 0 1 saldo 1.200,50\"><div class=\"box-type\"><p>U$D</p></div><h2><strong>U$D 1.200,50</strong></h2><p>Caja Ahorro dólares</p></div><div class=\"sm-box\" onclick=\"LinkToMovimientos(0, &#39;CC&#39;)\" role=\"button\" tabindex=\"0\" aria-label=\"Acceso a Cuenta Corriente pesos número 0 0 0 0 0 0 0 0 0 2 saldo 152.340,55\"><div class=\"box-type\"><p>CC $</p></div><h2><strong>$ 152.340,55</strong></h2><p>Cuenta Corriente pesos</p></div>"
+  }
+}

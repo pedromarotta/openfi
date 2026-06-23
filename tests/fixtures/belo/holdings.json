@@ -1,0 +1,17 @@
+{
+  "_note": "SYNTHETIC + INFERRED. Belo has no public API; this is a best-guess holdings shape so the parser + tests have a contract. Replace with a real redacted capture (tools/redact_response.py) once the scrape is verified, and adjust parse_holdings field names if they differ.",
+  "balances": [
+    {
+      "asset": "USDT",
+      "amount": "1234.56",
+      "price": { "currency": "ARS", "amount": "1198.50" },
+      "valuation": { "currency": "ARS", "amount": "1479263.32" }
+    },
+    {
+      "asset": "BTC",
+      "amount": "0.0125",
+      "price": { "currency": "ARS", "amount": "95000000.00" },
+      "valuation": { "currency": "ARS", "amount": "1187500.00" }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "_note": "PROVISIONAL + redacted. Candidate personal-account balance shape; the real endpoint/shape is confirmed by tools/mp_probe.py before the balance op goes live.",
+  "user_id": 111,
+  "currency_id": "ARS",
+  "available_balance": 15000.75,
+  "unavailable_balance": 0.0,
+  "total_amount": 15000.75
+}

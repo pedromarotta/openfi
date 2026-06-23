@@ -1,0 +1,28 @@
+<FlexQueryResponse queryName="sneak" type="AF">
+  <FlexStatements count="1">
+    <FlexStatement accountId="U0000000" fromDate="20260101" toDate="20260131">
+      <OpenPositions>
+        <OpenPosition accountId="U0000000" currency="USD" symbol="AAPL" position="10"
+          markPrice="190.00" positionValue="1900.00" costBasisPrice="150.00"
+          fifoPnlUnrealized="400.00" assetCategory="STK" reportDate="20260131"/>
+        <OpenPosition accountId="U0000000" currency="USD" symbol="GD30" position="100"
+          markPrice="60.00" positionValue="6000.00" costBasisPrice="55.00"
+          fifoPnlUnrealized="500.00" assetCategory="BOND" reportDate="20260131"/>
+      </OpenPositions>
+      <Trades>
+        <Trade accountId="U0000000" currency="USD" symbol="AAPL" tradeDate="20260115"
+          dateTime="20260115;101530" buySell="BUY" netCash="-1500.00"
+          tradeID="111222" orderID="999" assetCategory="STK"/>
+      </Trades>
+      <CashTransactions>
+        <CashTransaction accountId="U0000000" currency="USD" dateTime="20260120"
+          amount="12.34" type="Dividends" transactionID="333444"
+          description="AAPL CASH DIVIDEND"/>
+      </CashTransactions>
+      <CashReport>
+        <CashReportCurrency accountId="U0000000" currency="USD" endingCash="2500.75"/>
+        <CashReportCurrency accountId="U0000000" currency="BASE_SUMMARY" endingCash="2500.75"/>
+      </CashReport>
+    </FlexStatement>
+  </FlexStatements>
+</FlexQueryResponse>

@@ -1,0 +1,30 @@
+{
+  "_note": "Redacted + based on the documented MP /v1/payments/search shape. Two results for account A (user_id 111): one you SENT (payer.id=111) and one you RECEIVED (collector_id=111). Ids/emails zeroed; amounts kept to exercise sign logic. Coverage of internal credits / money sent is confirmed by tools/mp_probe.py.",
+  "paging": { "total": 2, "limit": 50, "offset": 0 },
+  "results": [
+    {
+      "id": 100000000001,
+      "date_created": "2026-06-10T09:00:00.000-03:00",
+      "date_approved": "2026-06-10T09:00:01.000-03:00",
+      "operation_type": "money_transfer",
+      "status": "approved",
+      "description": "Transferencia enviada",
+      "transaction_amount": 4500.0,
+      "currency_id": "ARS",
+      "collector_id": 222,
+      "payer": { "id": 111, "email": "REDACTED" }
+    },
+    {
+      "id": 100000000002,
+      "date_created": "2026-06-11T18:30:00.000-03:00",
+      "date_approved": "2026-06-11T18:30:02.000-03:00",
+      "operation_type": "regular_payment",
+      "status": "approved",
+      "description": "Cobro QR",
+      "transaction_amount": 12000.5,
+      "currency_id": "ARS",
+      "collector_id": 111,
+      "payer": { "id": 333, "email": "REDACTED" }
+    }
+  ]
+}

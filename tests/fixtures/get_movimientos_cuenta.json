@@ -1,0 +1,49 @@
+{
+  "_note": "Structure verified from a real intercepted response (redacted). Real shape is {IsError, Model:{Movimientos[], MovimientosPendientes[], NumeroPagina, TotalPaginas, CantidadMovimientosRestantes}}. Amounts are split credit/debit es-AR strings (debit pre-signed); currency lives only in the *Label fields. IDs/DescripcionSide redacted; amounts kept to exercise parsing.",
+  "IsError": false,
+  "Model": {
+    "TotalPaginas": 1,
+    "NumeroPagina": 0,
+    "CantidadMovimientosRestantes": 0,
+    "CantidadMovimientosPendientesRestantes": 0,
+    "Movimientos": [
+      {
+        "ID": "00000000-0000-0000-0000-000000000001",
+        "Icono": 1,
+        "IconoLabel": "Egreso",
+        "Fecha": "29/05/2026",
+        "DescripcionAMostrar": "Transferencia a terceros",
+        "DescripcionSide": "REDACTED",
+        "Moneda": 2,
+        "ImporteCredito": "0,00",
+        "ImporteDebito": "-1.101,00",
+        "ImporteDebitoLabel": "-U$D1.101,00",
+        "ImporteCreditoLabel": "U$D0,00",
+        "SaldoParcial": 0,
+        "SaldoParcialLabel": "U$D0,00",
+        "Comentario": "",
+        "IndiceMovimiento": 6,
+        "EsMovimientoPendiente": false
+      },
+      {
+        "ID": "00000000-0000-0000-0000-000000000002",
+        "Icono": 0,
+        "IconoLabel": "Ingreso",
+        "Fecha": "29/05/2026",
+        "DescripcionAMostrar": "Deposito efectivo",
+        "DescripcionSide": "REDACTED",
+        "Moneda": 2,
+        "ImporteCredito": "1.100,00",
+        "ImporteDebito": "0,00",
+        "ImporteDebitoLabel": "U$D0,00",
+        "ImporteCreditoLabel": "U$D1.100,00",
+        "SaldoParcial": 1101,
+        "SaldoParcialLabel": "U$D1.101,00",
+        "Comentario": "",
+        "IndiceMovimiento": 5,
+        "EsMovimientoPendiente": false
+      }
+    ],
+    "MovimientosPendientes": []
+  }
+}
