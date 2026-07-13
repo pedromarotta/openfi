@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from open_finance_arg.connectors.mercadopago.config import MPSettings, load_settings
-from open_finance_arg.connectors.mercadopago import operations as mp
-from open_finance_arg.connectors.mercadopago import reports as mpr
-from open_finance_arg.core.models import Account, MovementsPage
-from open_finance_arg.core.session import Response
+from openfi.connectors.mercadopago.config import MPSettings, load_settings
+from openfi.connectors.mercadopago import operations as mp
+from openfi.connectors.mercadopago import reports as mpr
+from openfi.core.models import Account, MovementsPage
+from openfi.core.session import Response
 
 FIXTURES = Path(__file__).parent / "fixtures" / "mp"
 
@@ -113,8 +113,8 @@ def test_release_report_external_ids_unique():
 
 # --- guard: report POST is a declared read export -------------------------
 def test_guard_allows_report_post_and_blocks_real_writes():
-    from open_finance_arg.core import guard
-    from open_finance_arg.core.errors import WriteGuardError
+    from openfi.core import guard
+    from openfi.core.errors import WriteGuardError
     # report generation POST is whitelisted (read export)
     guard.check("POST", "/v1/account/release_report", read_only=True)
     # but a real money POST is still blocked

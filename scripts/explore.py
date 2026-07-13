@@ -26,9 +26,9 @@ from pathlib import Path
 # Allow running as a plain script without installing the package.
 sys.path.insert(0, __file__.rsplit("/scripts/", 1)[0])
 
-from open_finance_arg.connectors.galicia.config import load_settings        # noqa: E402
-from open_finance_arg.core.errors import BlockedError                        # noqa: E402
-from open_finance_arg.connectors.galicia import operations as ops           # noqa: E402
+from openfi.connectors.galicia.config import load_settings        # noqa: E402
+from openfi.core.errors import BlockedError                        # noqa: E402
+from openfi.connectors.galicia import operations as ops           # noqa: E402
 
 
 def _jsonable(obj):
@@ -51,7 +51,7 @@ def _parse_params(pairs: list[str]) -> dict[str, str]:
 
 def _get_session(settings, *, fresh: bool):
     """Reuse saved cookies, else drive the browser login (Playwright fallback)."""
-    from open_finance_arg.connectors.galicia.fallback import playwright_login as pw
+    from openfi.connectors.galicia.fallback import playwright_login as pw
 
     if not fresh:
         session = pw.session_from_saved_cookies(settings)
@@ -84,7 +84,7 @@ def main(argv: list[str]) -> int:
         return 0
 
     if args.cmd == "login":
-        from open_finance_arg.connectors.galicia.fallback import playwright_login as pw
+        from openfi.connectors.galicia.fallback import playwright_login as pw
         cookies = pw.login_and_get_cookies(settings, headless=False)
         pw.save_cookies(cookies)
         print(f"Logged in. Saved {len(cookies)} cookies to {pw.COOKIE_FILE}")
@@ -99,7 +99,7 @@ def main(argv: list[str]) -> int:
         # Browser-driven ops (movements): the SSO token can't be replayed over
         # curl, so drive Playwright instead.
         if op.transport == "browser":
-            from open_finance_arg.connectors.galicia.fallback import playwright_movimientos as pm
+            from openfi.connectors.galicia.fallback import playwright_movimientos as pm
             fd, fh = params.get("fd"), params.get("fh")
             # convenience: --param days=30 -> fd/fh = last 30 days
             if not (fd and fh) and params.get("days"):
@@ -115,7 +115,7 @@ def main(argv: list[str]) -> int:
                 pagina=int(params.get("pagina", 0)),
                 headless=False, reuse_session=not args.fresh, capture_to=args.raw,
             )
-            from open_finance_arg.core.session import Response as _R
+            from openfi.core.session import Response as _R
             print(json.dumps(_jsonable(op.parse(_R(200, {}, raw, "browser://"))),
                              indent=2, ensure_ascii=False))
             return 0

@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import httpx  # noqa: E402
 
-from open_finance_arg.connectors.mercadopago.config import load_settings  # noqa: E402
+from openfi.connectors.mercadopago.config import load_settings  # noqa: E402
 
 
 def _get(client, path, **params):

@@ -7,10 +7,10 @@ and Galicia movements (no comprobante) get a stable hashed external_id.
 
 from pathlib import Path
 
-from open_finance_arg.connectors.galicia import operations as gops
-from open_finance_arg.core.session import Response
-from open_finance_arg.storage import db
-from open_finance_arg.sync import orchestrator
+from openfi.connectors.galicia import operations as gops
+from openfi.core.session import Response
+from openfi.storage import db
+from openfi.sync import orchestrator
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

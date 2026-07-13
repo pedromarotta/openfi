@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>open-finance-arg dashboard (example)</title>
+  <title>openfi dashboard (example)</title>
   <style>
     :root { color-scheme: light dark; --bg:#fff; --fg:#111; --muted:#666; --card:#f6f6f7; --line:#e2e2e5; --accent:#2b7; }
     @media (prefers-color-scheme: dark) { :root { --bg:#0d0d0f; --fg:#eee; --muted:#999; --card:#1a1a1d; --line:#2a2a2e; } }
@@ -30,7 +30,7 @@
 </head>
 <body>
   <header>
-    <h1>open-finance-arg</h1>
+    <h1>openfi</h1>
     <input id="url" size="26" placeholder="http://127.0.0.1:8000" />
     <input id="key" size="18" type="password" placeholder="API key (if any)" />
     <button id="load">Load</button>
@@ -46,7 +46,7 @@
 
   <script>
     // A single-file, zero-dependency example. The server must allow this page's
-    // origin via OPEN_FINANCE_ARG_CORS_ORIGINS (or serve this file from the same origin).
+    // origin via OPENFI_CORS_ORIGINS (or serve this file from the same origin).
     const $ = (id) => document.getElementById(id);
     const fmt = (n, ccy) => n == null ? "" : n.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2}) + (ccy ? " " + ccy : "");
 
@@ -63,7 +63,7 @@
       const key = $("key").value.trim();
       $("err").textContent = "";
       try {
-        localStorage.setItem("open_finance_arg_url", base); localStorage.setItem("open_finance_arg_key", key);
+        localStorage.setItem("openfi_url", base); localStorage.setItem("openfi_key", key);
         const [summary, accounts, txns] = await Promise.all([
           api(base, key, "/summary"),
           api(base, key, "/accounts"),
@@ -73,7 +73,7 @@
         renderAccounts(accounts);
         renderTxns(txns.items);
       } catch (e) {
-        $("err").textContent = e.message + " — is `open-finance-arg serve` running, the key correct, and CORS allowed?";
+        $("err").textContent = e.message + " — is `openfi serve` running, the key correct, and CORS allowed?";
       }
     }
 
@@ -96,8 +96,8 @@
     }
 
     $("load").addEventListener("click", load);
-    $("url").value = localStorage.getItem("open_finance_arg_url") || "http://127.0.0.1:8000";
-    $("key").value = localStorage.getItem("open_finance_arg_key") || "";
+    $("url").value = localStorage.getItem("openfi_url") || "http://127.0.0.1:8000";
+    $("key").value = localStorage.getItem("openfi_key") || "";
   </script>
 </body>
 </html>

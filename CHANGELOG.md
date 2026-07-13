@@ -17,15 +17,15 @@ follow [Semantic Versioning](https://semver.org/).
 ## [0.2.0] — 2026-07-13
 
 ### Added
-- **REST API** (`open-finance-arg serve`, FastAPI): read endpoints for accounts,
+- **REST API** (`openfi serve`, FastAPI): read endpoints for accounts,
   transactions (filter + paginate), holdings, summary, connectors, status, and
   sync runs, plus `POST /sync`. API-key auth (Bearer / `X-API-Key`) with an
   open-mode fallback; OpenAPI docs at `/docs`.
-- **Connector plugin SDK**: the top-level `open-finance-arg` package re-exports the stable
+- **Connector plugin SDK**: the top-level `openfi` package re-exports the stable
   connector contract; third-party connectors are discovered via the
-  `open_finance_arg.connectors` entry-point group alongside the bundled ones.
-- **`open-finance-arg new-connector`** scaffolds an installable connector plugin package.
-- Unified `open-finance-arg` CLI: `list` / `sync` / `status` / `serve` / `new-connector`
+  `openfi.connectors` entry-point group alongside the bundled ones.
+- **`openfi new-connector`** scaffolds an installable connector plugin package.
+- Unified `openfi` CLI: `list` / `sync` / `status` / `serve` / `new-connector`
   (the old `python cli.py …` still works as a shim).
 - Read/query layer in `storage/repo.py` (list/filter/paginate + portfolio summary).
 - Packaging: distributable project, `[api]` / `[fallback]` / `[dev]` extras,

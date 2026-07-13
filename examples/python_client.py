@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Minimal open-finance-arg API client — standard library only, no dependencies.
+"""Minimal openfi API client — standard library only, no dependencies.
 
-Point it at a running `open-finance-arg serve` and it prints a quick net-worth overview.
-Copy the `OpenFinanceArgClient` class into your own app as a starting point.
+Point it at a running `openfi serve` and it prints a quick net-worth overview.
+Copy the `OpenfiClient` class into your own app as a starting point.
 
-    export OPEN_FINANCE_ARG_URL=http://127.0.0.1:8000
-    export OPEN_FINANCE_ARG_KEY=your-api-key           # omit if the server is in open mode
+    export OPENFI_URL=http://127.0.0.1:8000
+    export OPENFI_KEY=your-api-key           # omit if the server is in open mode
     python examples/python_client.py
 """
 
@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 
 
-class OpenFinanceArgClient:
+class OpenfiClient:
     def __init__(self, base_url: str, api_key: str | None = None):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
@@ -50,9 +50,9 @@ class OpenFinanceArgClient:
 
 
 def main() -> None:
-    client = OpenFinanceArgClient(
-        base_url=os.getenv("OPEN_FINANCE_ARG_URL", "http://127.0.0.1:8000"),
-        api_key=os.getenv("OPEN_FINANCE_ARG_KEY") or None,
+    client = OpenfiClient(
+        base_url=os.getenv("OPENFI_URL", "http://127.0.0.1:8000"),
+        api_key=os.getenv("OPENFI_KEY") or None,
     )
 
     print("health:", client.health())

@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: 💬 Questions & ideas
-    url: https://github.com/pedromarotta/open-finance-arg/discussions
-    about: Ask questions, propose ideas, or show off an app you built on open_finance_arg.
+    url: https://github.com/pedromarotta/openfi/discussions
+    about: Ask questions, propose ideas, or show off an app you built on openfi.
   - name: 🔒 Report a security issue
-    url: https://github.com/pedromarotta/open-finance-arg/security/advisories/new
+    url: https://github.com/pedromarotta/openfi/security/advisories/new
     about: Please report vulnerabilities privately (see SECURITY.md).

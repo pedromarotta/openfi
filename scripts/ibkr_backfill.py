@@ -26,12 +26,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from open_finance_arg.core.models import Transaction  # noqa: E402
-from open_finance_arg.core.session import Response  # noqa: E402
-from open_finance_arg.connectors.ibkr import operations as ibkr  # noqa: E402
-from open_finance_arg.connectors.ibkr.config import load_settings  # noqa: E402
-from open_finance_arg.storage import connect  # noqa: E402
-from open_finance_arg.sync import orchestrator  # noqa: E402
+from openfi.core.models import Transaction  # noqa: E402
+from openfi.core.session import Response  # noqa: E402
+from openfi.connectors.ibkr import operations as ibkr  # noqa: E402
+from openfi.connectors.ibkr.config import load_settings  # noqa: E402
+from openfi.storage import connect  # noqa: E402
+from openfi.sync import orchestrator  # noqa: E402
 
 _PAUSE_BETWEEN_WINDOWS_S = 8   # stay well under the 1 req/s, 10 req/min Flex pacing
 
@@ -60,7 +60,7 @@ def main(argv: list[str]) -> int:
     session = orchestrator_session = None
     total_new = 0
     try:
-        from open_finance_arg.connectors.ibkr import _build_session  # the spec's session builder
+        from openfi.connectors.ibkr import _build_session  # the spec's session builder
         session = _build_session(settings)
         for i, (fd, td) in enumerate(windows, 1):
             print(f"  [{i}/{len(windows)}] {fd}..{td} … ", end="", flush=True)

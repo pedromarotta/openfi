@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from open_finance_arg.connectors.belo import operations as belo
-from open_finance_arg.core.errors import ConnectorError
-from open_finance_arg.core.models import Holding
-from open_finance_arg.core.session import Response
+from openfi.connectors.belo import operations as belo
+from openfi.core.errors import ConnectorError
+from openfi.core.models import Holding
+from openfi.core.session import Response
 
 FIXTURES = Path(__file__).parent / "fixtures" / "belo"
 

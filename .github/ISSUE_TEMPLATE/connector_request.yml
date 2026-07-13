@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Want open-finance-arg to read a provider it doesn't support yet? File it here.
+        Want openfi to read a provider it doesn't support yet? File it here.
         Want to **build** it? Comment "claiming this" and see
-        [CONTRIBUTING.md](../blob/main/CONTRIBUTING.md) — `open-finance-arg new-connector`
+        [CONTRIBUTING.md](../blob/main/CONTRIBUTING.md) — `openfi new-connector`
         scaffolds the whole thing.
   - type: input
     id: provider

@@ -1,6 +1,6 @@
 # Publishes to PyPI on a version tag via Trusted Publishing (OIDC — no API token).
 #
-# ONE-TIME SETUP before the first release (the `open-finance-arg` name is free on PyPI):
+# ONE-TIME SETUP before the first release (the `openfi` name is free on PyPI):
 #   1. On PyPI, add a Trusted Publisher for this repo + the `pypi` environment:
 #      https://docs.pypi.org/trusted-publishers/
 #   2. Create a GitHub Environment named `pypi` (Settings -> Environments).
