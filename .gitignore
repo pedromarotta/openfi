@@ -36,3 +36,7 @@ files.zip
 .DS_Store
 .idea/
 .vscode/
+
+# Build artifacts
+dist/
+build/
