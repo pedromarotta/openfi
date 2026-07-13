@@ -3,6 +3,7 @@ name = "galicia-replay"
 version = "0.1.0"
 description = "Local, read-only replay of Galicia home-banking API calls captured from the browser. MCP-tool-ready."
 requires-python = ">=3.11"
+license = "MIT"
 dependencies = [
     "httpx>=0.27",
     "curl_cffi>=0.7",
