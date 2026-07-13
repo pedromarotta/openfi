@@ -140,6 +140,161 @@ def _row_to_txn(r: sqlite3.Row) -> Transaction:
     )
 
 
+def _row_to_account(r: sqlite3.Row) -> Account:
+    return Account(
+        id=r["external_id"], kind=r["kind"] or "", currency=r["currency"] or "",
+        number=r["number"] or "", alias=r["alias"], cbu=r["cbu"], balance=r["balance"],
+        raw=json.loads(r["raw"]) if r["raw"] else {},
+        source=r["source"], account_type=r["account_type"] or "fiat",
+    )
+
+
+def _row_to_holding(r: sqlite3.Row) -> Holding:
+    return Holding(
+        source=r["source"], account_id=r["account_id"], symbol=r["symbol"],
+        quantity=r["quantity"], asset_class=r["asset_class"] or "crypto",
+        currency=r["currency"] or "", avg_cost=r["avg_cost"],
+        market_price=r["market_price"], market_value=r["market_value"],
+        unrealized_pl=r["unrealized_pl"], as_of=r["as_of"],
+        raw=json.loads(r["raw"]) if r["raw"] else {},
+    )
+
+
+# ---------------------------------------------------------------------------
+# Read / query surface (what the service layer + API expose).
+# ---------------------------------------------------------------------------
+def list_accounts(conn: sqlite3.Connection, source: str | None = None,
+                  account_type: str | None = None) -> list[Account]:
+    """All accounts, newest-updated first, optionally filtered by source/type."""
+    where: list[str] = []
+    args: list = []
+    if source:
+        where.append("source = ?")
+        args.append(source)
+    if account_type:
+        where.append("account_type = ?")
+        args.append(account_type)
+    clause = f"WHERE {' AND '.join(where)}" if where else ""
+    rows = conn.execute(
+        f"SELECT * FROM accounts {clause} ORDER BY source, external_id", args).fetchall()
+    return [_row_to_account(r) for r in rows]
+
+
+def _txn_filter(source: str | None, account_id: str | None, currency: str | None,
+                since: str | None, until: str | None) -> tuple[str, list]:
+    where: list[str] = []
+    args: list = []
+    if source:
+        where.append("source = ?")
+        args.append(source)
+    if account_id:
+        where.append("account_id = ?")
+        args.append(account_id)
+    if currency:
+        where.append("currency = ?")
+        args.append(currency)
+    if since:
+        where.append("date >= ?")
+        args.append(since)
+    if until:
+        where.append("date <= ?")
+        args.append(until)
+    return (f"WHERE {' AND '.join(where)}" if where else ""), args
+
+
+def list_transactions(conn: sqlite3.Connection, *, source: str | None = None,
+                      account_id: str | None = None, currency: str | None = None,
+                      since: str | None = None, until: str | None = None,
+                      limit: int = 100, offset: int = 0) -> list[Transaction]:
+    """Transactions newest-date first (external_id tiebreak), filtered + paginated."""
+    clause, args = _txn_filter(source, account_id, currency, since, until)
+    rows = conn.execute(
+        f"SELECT * FROM transactions {clause} "
+        f"ORDER BY date DESC, external_id LIMIT ? OFFSET ?",
+        [*args, limit, offset]).fetchall()
+    return [_row_to_txn(r) for r in rows]
+
+
+def count_transactions(conn: sqlite3.Connection, *, source: str | None = None,
+                       account_id: str | None = None, currency: str | None = None,
+                       since: str | None = None, until: str | None = None) -> int:
+    """Total matching rows (for pagination), ignoring limit/offset."""
+    clause, args = _txn_filter(source, account_id, currency, since, until)
+    return conn.execute(
+        f"SELECT COUNT(*) FROM transactions {clause}", args).fetchone()[0]
+
+
+def list_holdings(conn: sqlite3.Connection, source: str | None = None) -> list[Holding]:
+    where: list[str] = []
+    args: list = []
+    if source:
+        where.append("source = ?")
+        args.append(source)
+    clause = f"WHERE {' AND '.join(where)}" if where else ""
+    rows = conn.execute(
+        f"SELECT * FROM holdings {clause} ORDER BY source, account_id, symbol",
+        args).fetchall()
+    return [_row_to_holding(r) for r in rows]
+
+
+def portfolio_summary(conn: sqlite3.Connection) -> dict:
+    """Aggregate view: cash balances by currency, holdings value by currency, and
+    per-source counts. Cash and holdings are kept separate (no FX conversion — the
+    app decides how to display / convert)."""
+    cash: dict[str, float] = {}
+    for r in conn.execute(
+            "SELECT currency, COALESCE(SUM(balance),0) v FROM accounts "
+            "WHERE balance IS NOT NULL GROUP BY currency"):
+        cash[r["currency"] or ""] = round(r["v"], 2)
+    holdings: dict[str, float] = {}
+    for r in conn.execute(
+            "SELECT currency, COALESCE(SUM(market_value),0) v FROM holdings "
+            "WHERE market_value IS NOT NULL GROUP BY currency"):
+        holdings[r["currency"] or ""] = round(r["v"], 2)
+    return {
+        "cash_by_currency": cash,
+        "holdings_value_by_currency": holdings,
+        "counts": {
+            "accounts": conn.execute("SELECT COUNT(*) FROM accounts").fetchone()[0],
+            "transactions": conn.execute("SELECT COUNT(*) FROM transactions").fetchone()[0],
+            "holdings": conn.execute("SELECT COUNT(*) FROM holdings").fetchone()[0],
+        },
+    }
+
+
+def recent_syncs(conn: sqlite3.Connection, source: str | None = None,
+                 limit: int = 20) -> list[dict]:
+    """Most recent sync_runs rows (optionally for one source), newest first."""
+    if source:
+        rows = conn.execute(
+            "SELECT * FROM sync_runs WHERE source = ? ORDER BY id DESC LIMIT ?",
+            (source, limit)).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM sync_runs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def connector_status(conn: sqlite3.Connection, now: str,
+                     limits: dict[str, int]) -> list[dict]:
+    """Per-connector freshness: last OK sync, age, staleness limit, stale flag.
+    Driven by `limits` (source -> max age seconds) so it covers every registered
+    connector, even ones that have never produced a sync_run."""
+    now_dt = datetime.fromisoformat(now)
+    out = []
+    for source, limit in limits.items():
+        last = last_ok_sync(conn, source)
+        age = None if last is None else (now_dt - datetime.fromisoformat(last)).total_seconds()
+        out.append({
+            "source": source,
+            "last_ok_sync": last,
+            "age_seconds": age,
+            "staleness_limit_seconds": limit,
+            "stale": age is None or age > limit,
+        })
+    return out
+
+
 def new_transactions_since(conn: sqlite3.Connection, since_iso: str,
                            source: str | None = None) -> list[Transaction]:
     """Transactions first ingested after `since_iso` (ingestion-time, so late-

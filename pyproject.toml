@@ -1,9 +1,12 @@
 [project]
-name = "galicia-replay"
-version = "0.1.0"
-description = "Local, read-only replay of Galicia home-banking API calls captured from the browser. MCP-tool-ready."
+name = "sneak"
+version = "0.2.0"
+description = "Local, read-only, multi-connector personal-finance aggregator with a REST API and a connector plugin SDK."
+readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
+authors = [{ name = "Pedro Marotta" }]
+keywords = ["finance", "aggregator", "connectors", "rest", "read-only", "self-hosted"]
 dependencies = [
     "httpx>=0.27",
     "curl_cffi>=0.7",
@@ -11,20 +14,33 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Run the REST service (`sneak serve`)
+api = ["fastapi>=0.110", "uvicorn[standard]>=0.27"]
+# Browser-transport connectors (Galicia movements, Belo)
 fallback = ["playwright>=1.44"]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff>=0.5", "fastapi>=0.110", "uvicorn[standard]>=0.27"]
 
-[tool.ruff]
-line-length = 100
+[project.scripts]
+sneak = "sneak.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/pedromarotta/sneak"
+Repository = "https://github.com/pedromarotta/sneak"
+
+# Third-party connectors advertise themselves under this entry-point group; sneak
+# discovers them at startup. See CONNECTORS.md.
+# [project.entry-points."sneak.connectors"]
+# my_bank = "sneak_my_bank"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools]
-packages = [
-    "core", "storage", "sync",
-    "connectors",
-    "connectors.galicia", "connectors.galicia.fallback",
-    "connectors.mercadopago",
-]
+[tool.setuptools.packages.find]
+include = ["sneak*", "core*", "storage*", "sync*", "connectors*"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

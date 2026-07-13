@@ -1,27 +1,89 @@
 # sneak
 
-Local, **read-only** personal finance aggregator. It pulls balances,
-transactions, and holdings from several Argentine banks / wallets / brokers into
-one local SQLite file (`finance.db`). Credentials live in a gitignored `.env`.
-Nothing is ever sent remotely — it talks only to each provider's own API (and
-your local disk).
+Local, **read-only** personal-finance aggregator and **service**. It pulls
+balances, transactions, and holdings from banks / wallets / brokers through
+pluggable connectors into one local SQLite file (`finance.db`), and serves them
+to your apps over a small REST API. Credentials live in a gitignored `.env`; data
+stays on your machine — it talks only to each provider's own API and your local disk.
 
-> Personal-use automation against **your own** accounts. Read-only by design: a
-> write-guard (`core/guard.py`) refuses anything that looks state-mutating
-> (transfers, payments) — even if you flip `*_READ_ONLY=false`.
+Three ways to use it:
+
+- **CLI** — `sneak sync` / `sneak list` / `sneak status` for a personal tracker.
+- **Service** — `sneak serve` exposes a read API (accounts, transactions,
+  holdings, summary) with API-key auth and OpenAPI docs, so your own apps consume
+  a normalized, connector-agnostic view.
+- **Plugin SDK** — anyone can add a connector as a pip-installable package
+  (discovered via entry points); `sneak new-connector` scaffolds one. See
+  [CONNECTORS.md](CONNECTORS.md).
+
+> Read-only by design: a write-guard (`core/guard.py`) refuses anything that
+> looks state-mutating (transfers, payments) — even if you flip `*_READ_ONLY=false`.
+> Single-tenant / self-hosted: you run your own instance against your own accounts.
 
 ## What it does
 
 ```bash
-python cli.py list      # connectors, cadence, last successful sync, staleness limit
-python cli.py sync      # sync all enabled connectors into finance.db
-python cli.py sync ibkr mp_a   # sync only the named connectors
-python cli.py status    # which connectors are stale (no recent OK sync)
+sneak list             # connectors, cadence, last successful sync, staleness limit
+sneak sync             # sync all enabled connectors into finance.db
+sneak sync ibkr mp_a   # sync only the named connectors
+sneak status           # which connectors are stale (no recent OK sync)
+sneak serve            # run the REST API (apps consume this)
+sneak new-connector x  # scaffold a new connector plugin package
 ```
 
-`sync` runs each connector in isolation (one failure never aborts the others),
-records every run in `sync_runs`, and upserts results idempotently — re-syncing
-the same window inserts no duplicate transactions.
+(`python cli.py ...` still works as a shim.) `sync` runs each connector in
+isolation (one failure never aborts the others), records every run in
+`sync_runs`, and upserts results idempotently — re-syncing the same window
+inserts no duplicate transactions.
+
+## Run it as a service
+
+```bash
+pip install -e ".[api]"
+export SNEAK_API_KEYS="a-key-for-your-app,another-for-a-second-app"   # required to lock it down
+sneak serve                       # http://127.0.0.1:8000  (docs at /docs)
+```
+
+Apps authenticate with any configured key via `Authorization: Bearer <key>` or
+`X-API-Key: <key>`. If `SNEAK_API_KEYS` is unset the API runs in **open mode**
+(no auth) and says so loudly — convenient locally, never for exposed deploys.
+
+| method & path | returns |
+|---|---|
+| `GET /health` | liveness, version, connector count, auth mode (public) |
+| `GET /connectors` | each connector's cadence + freshness |
+| `GET /status` | per-connector staleness rows |
+| `GET /accounts` | accounts (`?source=`, `?account_type=`) |
+| `GET /transactions` | transactions, paged (`?source=&account_id=&currency=&since=&until=&limit=&offset=`) |
+| `GET /holdings` | holdings / positions (`?source=`) |
+| `GET /summary` | cash by currency, holdings value by currency, counts |
+| `GET /syncs` | recent sync runs (`?source=&limit=`) |
+| `POST /sync` | trigger a sync (`?connector=` repeatable); runs in the threadpool |
+
+```bash
+curl -H "X-API-Key: $KEY" http://127.0.0.1:8000/summary
+curl -H "X-API-Key: $KEY" "http://127.0.0.1:8000/transactions?currency=USD&limit=20"
+```
+
+Interactive docs live at `/docs` (Swagger) and `/redoc`; the machine-readable
+schema at `/openapi.json`. Other service env vars: `SNEAK_DB_PATH`,
+`SNEAK_API_HOST`, `SNEAK_API_PORT`, `SNEAK_CORS_ORIGINS`.
+
+## Adding a connector
+
+A connector is a tiny package that registers a `ConnectorSpec` built from pure
+`Operation(build, parse)` pairs. Scaffold one and it's discovered automatically:
+
+```bash
+sneak new-connector acme          # writes ./sneak_acme/ (a pip-installable plugin)
+# fill in build_*/parse_* in sneak_acme/sneak_acme/operations.py
+pip install -e ./sneak_acme
+export ACME_API_KEY=...            # the credential your load_settings() reads
+sneak list                         # 'acme' now appears — no edits to this repo
+```
+
+The full contract, the models to emit, and how discovery works are in
+[CONNECTORS.md](CONNECTORS.md).
 
 ## Connectors
 
@@ -53,7 +115,15 @@ Maturity, as of now:
 ## Architecture
 
 ```
-cli.py                  list / sync / status
+sneak/                  the service + public SDK
+  __init__.py   stable SDK facade connectors import (ConnectorSpec, Operation, …)
+  cli.py        list / sync / status / serve / new-connector
+  service.py    connector-agnostic ops the API AND cli call (the MCP seam too)
+  bootstrap.py  connector discovery: bundled + `sneak.connectors` entry points
+  settings.py   service config (SNEAK_API_KEYS, SNEAK_DB_PATH, host/port, CORS)
+  scaffold.py   `new-connector` plugin-package generator
+  api/          FastAPI app: app.py, routes.py, deps.py (auth+DB), schemas.py
+cli.py                  backward-compatible shim -> sneak.cli
 sync/orchestrator.py    per-connector sync (isolated) + persist() + staleness sweep
 core/
   registry.py   ConnectorSpec registry; cadence + enable logic
@@ -65,13 +135,13 @@ core/
   errors.py     typed errors: Auth / Blocked / WriteGuard
 storage/
   db.py         SQLite connect + ordered schema migrations (no Alembic)
-  repo.py       upserts + freshness primitives (last_ok_sync, stale_connectors)
-connectors/<name>/
+  repo.py       upserts + reads (list/filter/paginate) + freshness primitives
+connectors/<name>/       bundled connectors (galicia, mercadopago, ibkr, belo)
   config.py     env-prefixed Settings + load_settings()
   operations.py build/parse pairs (pure, offline-testable) + REGISTRY
   fallback/     Playwright drivers for browser-transport ops (galicia, belo)
 tools/          probes & capture helpers (har_to_request, redact_response, mp_probe…)
-tests/          offline parse/build/guard/storage/sync tests + redacted fixtures
+tests/          offline parse/build/guard/storage/sync/api tests + redacted fixtures
 ```
 
 The two ideas that make it extensible:
@@ -83,20 +153,22 @@ The two ideas that make it extensible:
    POST create → poll → GET download; IBKR Flex: SendRequest → poll → statement).
 2. **`ConnectorSpec`** — adding a connector is one `register()` call describing how
    to load its settings, build its session, and enumerate its operations. The same
-   registry is what a future MCP server would iterate to expose each op as a tool.
+   registry the REST API iterates is what an MCP server would iterate to expose each
+   op as a tool. Connectors register whether they're bundled here or pip-installed
+   as third-party plugins (via the `sneak.connectors` entry-point group).
 
 ## Setup
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -e ".[api]"     # core + REST service; use ".[dev]" for tests too
 cp .env.example .env        # then fill in the connectors you use (stays local, gitignored)
 ```
 
 For browser-transport connectors (galicia movements, belo):
 
 ```bash
-pip install playwright && playwright install chromium
+pip install -e ".[fallback]" && playwright install chromium
 ```
 
 ## Connecting IBKR
@@ -182,3 +254,8 @@ pytest -q
   Auth POSTs and report-generating POSTs are explicitly allowlisted.
 - No third-party services, no telemetry — only each provider's own API and your
   local disk.
+- The API is **single-tenant**: it exposes whatever is in your `finance.db`. Set
+  `SNEAK_API_KEYS` before binding to anything but localhost (open mode is logged
+  loudly and is for local dev only), put TLS in front of it, and treat a key like
+  a password. `POST /sync` is the only state-changing call and it only writes your
+  own synced data — connectors still can't move money.

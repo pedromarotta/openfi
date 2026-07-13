@@ -22,13 +22,16 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def connect(db_path: Path | str | None = None) -> sqlite3.Connection:
+def connect(db_path: Path | str | None = None, *,
+            check_same_thread: bool = True) -> sqlite3.Connection:
     """Open (creating if needed) the finance DB, configured and migrated.
 
-    Pass `:memory:` or a temp path in tests.
+    Pass `:memory:` or a temp path in tests. `check_same_thread=False` lets the
+    API reuse a per-request connection across the ASGI threadpool's threads (each
+    request still gets its own connection, so there's no cross-request sharing).
     """
     target = ":memory:" if db_path == ":memory:" else str(db_path or DB_PATH)
-    conn = sqlite3.connect(target)
+    conn = sqlite3.connect(target, check_same_thread=check_same_thread)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     if target != ":memory:":
