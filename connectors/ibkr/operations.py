@@ -28,7 +28,7 @@ from core.session import Response, Session
 
 from .config import IBKRSettings
 
-_UA = {"User-Agent": "sneak-ibkr/1.0"}
+_UA = {"User-Agent": "open-finance-arg-ibkr/1.0"}
 _POLL_INTERVAL_S = 5
 _MAX_POLLS = 12
 _RATE_LIMIT_BACKOFF_S = 15      # Flex pacing: 1 req/s, 10 req/min

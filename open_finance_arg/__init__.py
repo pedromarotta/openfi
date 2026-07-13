@@ -1,19 +1,19 @@
-"""sneak — a local, read-only, multi-connector finance aggregator + service.
+"""open-finance-arg — a local, read-only, multi-connector finance aggregator + service.
 
 This top-level package is the **stable public SDK** third-party connector authors
 import. Everything a connector needs is re-exported here, so a plugin only ever
 does::
 
-    from sneak import (
+    from open_finance_arg import (
         ConnectorSpec, Operation, RequestSpec, BaseSettings,
         Account, Transaction, Holding, register, make_session,
     )
 
 and never reaches into the internal `core.*` layout (which may move). A connector
-package advertises itself for discovery with a `sneak.connectors` entry point
-(see `sneak.bootstrap`); the bundled connectors register the same way in-process.
+package advertises itself for discovery with a `open_finance_arg.connectors` entry point
+(see `open_finance_arg.bootstrap`); the bundled connectors register the same way in-process.
 
-The service side (REST API, CLI) lives under `sneak.api` / `sneak.cli` and is not
+The service side (REST API, CLI) lives under `open_finance_arg.api` / `open_finance_arg.cli` and is not
 needed to write a connector.
 """
 

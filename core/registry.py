@@ -4,7 +4,7 @@ Each connector registers a `ConnectorSpec` describing how to load its settings,
 build its (optionally authenticated) Session, its read-only Operations, its
 polling cadence, and — for browser-transport ops — a driver callable. Adding a
 connector is a `register(spec)` call, and enabling it is config
-(`SNEAK_ENABLED=galicia,mp_a,...`), not code.
+(`OPEN_FINANCE_ARG_ENABLED=galicia,mp_a,...`), not code.
 """
 
 from __future__ import annotations
@@ -53,9 +53,9 @@ def register(spec: ConnectorSpec) -> None:
 
 
 def enabled_connectors() -> dict[str, ConnectorSpec]:
-    """Connectors enabled both by their spec and (if set) the SNEAK_ENABLED env
-    allowlist. With SNEAK_ENABLED unset, all spec-enabled connectors are active."""
-    allow = {s.strip() for s in os.getenv("SNEAK_ENABLED", "").split(",") if s.strip()}
+    """Connectors enabled both by their spec and (if set) the OPEN_FINANCE_ARG_ENABLED env
+    allowlist. With OPEN_FINANCE_ARG_ENABLED unset, all spec-enabled connectors are active."""
+    allow = {s.strip() for s in os.getenv("OPEN_FINANCE_ARG_ENABLED", "").split(",") if s.strip()}
     return {
         name: spec for name, spec in CONNECTORS.items()
         if spec.enabled and (not allow or name in allow)

@@ -46,7 +46,7 @@ an individual is officially representing the community in public spaces.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the maintainers privately via
-[GitHub's private vulnerability reporting](https://github.com/pedromarotta/sneak/security/advisories/new)
+[GitHub's private vulnerability reporting](https://github.com/pedromarotta/open-finance-arg/security/advisories/new)
 or by contacting the maintainer [@pedromarotta](https://github.com/pedromarotta).
 All complaints will be reviewed and investigated promptly and fairly.
 

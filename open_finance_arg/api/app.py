@@ -15,7 +15,7 @@ from .. import __version__, service
 from ..settings import ServiceSettings, load_service_settings
 from .routes import router
 
-log = logging.getLogger("sneak.api")
+log = logging.getLogger("open_finance_arg.api")
 
 DESCRIPTION = (
     "Local, read-only personal-finance aggregator. Apps read normalized "
@@ -30,11 +30,11 @@ def create_app(settings: ServiceSettings | None = None) -> FastAPI:
 
     if not settings.auth_enabled:
         log.warning(
-            "SNEAK_API_KEYS is not set — the API is running in OPEN mode with NO "
-            "authentication. Set SNEAK_API_KEYS before exposing it beyond localhost."
+            "OPEN_FINANCE_ARG_API_KEYS is not set — the API is running in OPEN mode with NO "
+            "authentication. Set OPEN_FINANCE_ARG_API_KEYS before exposing it beyond localhost."
         )
 
-    app = FastAPI(title="sneak", version=__version__, description=DESCRIPTION)
+    app = FastAPI(title="open-finance-arg", version=__version__, description=DESCRIPTION)
     app.state.settings = settings
 
     if settings.cors_origins:

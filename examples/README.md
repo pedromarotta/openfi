@@ -1,19 +1,19 @@
-# Examples — building an app on sneak
+# Examples — building an app on open-finance-arg
 
 Start the service, then point either example at it.
 
 ```bash
-export SNEAK_API_KEYS="demo-key"
-sneak serve                       # http://127.0.0.1:8000
+export OPEN_FINANCE_ARG_API_KEYS="demo-key"
+open-finance-arg serve                       # http://127.0.0.1:8000
 ```
 
 ## Python client (`python_client.py`)
 
-Standard-library only — no dependencies. Copy the `SneakClient` class into your app.
+Standard-library only — no dependencies. Copy the `OpenFinanceArgClient` class into your app.
 
 ```bash
-export SNEAK_URL=http://127.0.0.1:8000
-export SNEAK_KEY=demo-key
+export OPEN_FINANCE_ARG_URL=http://127.0.0.1:8000
+export OPEN_FINANCE_ARG_KEY=demo-key
 python examples/python_client.py
 ```
 
@@ -24,8 +24,8 @@ and hit **Load**. Because it runs in the browser, the server must allow its orig
 
 ```bash
 # allow a dashboard served from localhost:5500 (e.g. VS Code Live Server)
-export SNEAK_CORS_ORIGINS="http://localhost:5500"
-sneak serve
+export OPEN_FINANCE_ARG_CORS_ORIGINS="http://localhost:5500"
+open-finance-arg serve
 ```
 
 Then serve the file from that origin (any static server), or just open it directly

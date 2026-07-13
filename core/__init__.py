@@ -1,4 +1,4 @@
-"""Connector-agnostic core for the sneak finance tracker.
+"""Connector-agnostic core for the open-finance-arg finance tracker.
 
 Holds the shared machinery every connector reuses: normalized models, the
 backend-agnostic Session/Response, the read-only write-guard, the

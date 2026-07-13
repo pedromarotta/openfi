@@ -1,6 +1,6 @@
-# Writing a sneak connector
+# Writing a open-finance-arg connector
 
-A connector teaches sneak how to read one provider (a bank, wallet, broker, card,
+A connector teaches open-finance-arg how to read one provider (a bank, wallet, broker, card,
 exchange…). It's small: a few **pure functions** that describe an HTTP request and
 map the response onto normalized models, wired together by one `ConnectorSpec`.
 Connectors are read-only — the write-guard blocks anything that looks mutating.
@@ -10,14 +10,14 @@ You can ship a connector two ways:
 - **Bundled** — a package under `connectors/` in this repo (how galicia / mercadopago
   / ibkr / belo ship).
 - **Plugin** — a standalone pip-installable package that advertises itself via the
-  `sneak.connectors` entry point. This is the recommended path for third parties:
-  no fork, no PR. `sneak new-connector` scaffolds one.
+  `open_finance_arg.connectors` entry point. This is the recommended path for third parties:
+  no fork, no PR. `open-finance-arg new-connector` scaffolds one.
 
-Everything you need is re-exported from the top-level `sneak` package — import from
+Everything you need is re-exported from the top-level `open-finance-arg` package — import from
 there, never from the internal `core.*` modules.
 
 ```python
-from sneak import (
+from open_finance_arg import (
     ConnectorSpec, Operation, RequestSpec, BaseSettings,
     Account, Transaction, Holding, Response, register, make_session,
 )
@@ -26,15 +26,15 @@ from sneak import (
 ## Quick start
 
 ```bash
-sneak new-connector acme         # writes ./sneak_acme/
-pip install -e ./sneak_acme      # installs it + its entry point
+open-finance-arg new-connector acme         # writes ./open_finance_arg_acme/
+pip install -e ./open_finance_arg_acme      # installs it + its entry point
 export ACME_API_KEY=...          # the credential your load_settings() reads
-sneak list                       # 'acme' appears
-sneak sync acme                  # run it
+open-finance-arg list                       # 'acme' appears
+open-finance-arg sync acme                  # run it
 ```
 
 Then fill in the two pure functions per operation in
-`sneak_acme/sneak_acme/operations.py`.
+`open_finance_arg_acme/open_finance_arg_acme/operations.py`.
 
 ## The three pieces
 
@@ -47,7 +47,7 @@ Read them from the environment, prefixed by your connector name.
 ```python
 from dataclasses import dataclass
 import os
-from sneak import BaseSettings
+from open_finance_arg import BaseSettings
 
 @dataclass(frozen=True)
 class AcmeSettings(BaseSettings):
@@ -77,7 +77,7 @@ parse(response: Response)     -> models          # map payload -> normalized mod
 ```
 
 ```python
-from sneak import Account, Operation, RequestSpec, Response
+from open_finance_arg import Account, Operation, RequestSpec, Response
 
 def build_accounts(params, settings) -> RequestSpec:
     return RequestSpec(
@@ -118,7 +118,7 @@ Build a `ConnectorSpec` and `register()` it — but only when the connector is
 actually configured, so an unconfigured connector never errors during a sync.
 
 ```python
-from sneak import ConnectorSpec, make_session, register
+from open_finance_arg import ConnectorSpec, make_session, register
 from .config import AcmeSettings, load_settings
 from .operations import REGISTRY
 
@@ -141,7 +141,7 @@ setup()                                          # register on import
 
 ## Models
 
-Emit these (all importable from `sneak`); the orchestrator normalizes and persists
+Emit these (all importable from `open-finance-arg`); the orchestrator normalizes and persists
 them idempotently:
 
 | model | for | keyed on |
@@ -159,19 +159,19 @@ current set.
 
 ## Discovery (how plugins are found)
 
-`sneak` loads connectors from two places at startup:
+`open-finance-arg` loads connectors from two places at startup:
 
 1. the bundled `connectors` package, and
-2. every installed package advertising the `sneak.connectors` entry point:
+2. every installed package advertising the `open_finance_arg.connectors` entry point:
 
 ```toml
 # in your plugin's pyproject.toml
-[project.entry-points."sneak.connectors"]
-acme = "sneak_acme"          # a module imported for its register() side effect
-# or point at a callable:  acme = "sneak_acme:setup"
+[project.entry-points."open_finance_arg.connectors"]
+acme = "open_finance_arg_acme"          # a module imported for its register() side effect
+# or point at a callable:  acme = "open_finance_arg_acme:setup"
 ```
 
-After `pip install`, `sneak list` shows your connector and the REST API serves its
+After `pip install`, `open-finance-arg list` shows your connector and the REST API serves its
 data — with no changes to this repo. A plugin that fails to import is logged and
 skipped, never taking down the service.
 
@@ -181,8 +181,8 @@ Because `build` and `parse` are pure, test them offline against a saved (redacte
 response — no network, no credentials:
 
 ```python
-from sneak import Response
-from sneak_acme.operations import parse_accounts
+from open_finance_arg import Response
+from open_finance_arg_acme.operations import parse_accounts
 
 def test_parse_accounts():
     resp = Response(200, {}, '{"accounts":[{"id":1,"type":"checking",'

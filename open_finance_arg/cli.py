@@ -1,13 +1,13 @@
-"""sneak command-line entry point.
+"""open-finance-arg command-line entry point.
 
-    sneak list                      connectors, cadence, freshness
-    sneak sync [connector...]       sync all (or named) connectors into SQLite
-    sneak status                    freshness / staleness report
-    sneak serve [--host --port]     run the REST API (apps consume this)
-    sneak new-connector <name>      scaffold a connector plugin package
+    open-finance-arg list                      connectors, cadence, freshness
+    open-finance-arg sync [connector...]       sync all (or named) connectors into SQLite
+    open-finance-arg status                    freshness / staleness report
+    open-finance-arg serve [--host --port]     run the REST API (apps consume this)
+    open-finance-arg new-connector <name>      scaffold a connector plugin package
 
 Connectors are discovered from the bundled `connectors` package AND any installed
-`sneak.connectors` entry-point plugins, so third-party connectors work without
+`open_finance_arg.connectors` entry-point plugins, so third-party connectors work without
 touching this repo.
 """
 
@@ -82,9 +82,9 @@ def cmd_serve(args) -> int:
     settings = ServiceSettings(db_path=base.db_path, api_keys=base.api_keys,
                                host=host, port=port, cors_origins=base.cors_origins)
     if not settings.auth_enabled:
-        print("WARNING: SNEAK_API_KEYS not set — API runs with NO auth (dev only).",
+        print("WARNING: OPEN_FINANCE_ARG_API_KEYS not set — API runs with NO auth (dev only).",
               file=sys.stderr)
-    print(f"sneak API on http://{host}:{port}  (docs at /docs)")
+    print(f"open-finance-arg API on http://{host}:{port}  (docs at /docs)")
     uvicorn.run(create_app(settings), host=host, port=port)
     return 0
 
@@ -95,13 +95,13 @@ def cmd_new_connector(args) -> int:
     print("Next:")
     print(f"  1. Implement build_*/parse_* in {root.name}/{root.name}/operations.py")
     print(f"  2. pip install -e {root}")
-    print("  3. sneak list   # it appears once its credential env var is set")
+    print("  3. open-finance-arg list   # it appears once its credential env var is set")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    ap = argparse.ArgumentParser(prog="sneak", description=__doc__,
+    ap = argparse.ArgumentParser(prog="open-finance-arg", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 

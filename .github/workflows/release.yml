@@ -1,12 +1,9 @@
 # Publishes to PyPI on a version tag via Trusted Publishing (OIDC — no API token).
 #
-# ONE-TIME SETUP before the first release:
-#   1. The PyPI project name `sneak` is taken. Pick an available distribution name
-#      (e.g. `sneak-finance`) and set it as `[project].name` in pyproject.toml.
-#      (The import package can stay `sneak`.)
-#   2. On PyPI, add a Trusted Publisher for this repo + the `pypi` environment:
+# ONE-TIME SETUP before the first release (the `open-finance-arg` name is free on PyPI):
+#   1. On PyPI, add a Trusted Publisher for this repo + the `pypi` environment:
 #      https://docs.pypi.org/trusted-publishers/
-#   3. Create a GitHub Environment named `pypi` (Settings -> Environments).
+#   2. Create a GitHub Environment named `pypi` (Settings -> Environments).
 # Then: `git tag v0.2.0 && git push --tags` cuts a release.
 
 name: Release

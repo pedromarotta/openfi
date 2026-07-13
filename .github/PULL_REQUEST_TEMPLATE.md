@@ -1,4 +1,4 @@
-<!-- Thanks for contributing to sneak! Keep this light — delete what doesn't apply. -->
+<!-- Thanks for contributing to open-finance-arg! Keep this light — delete what doesn't apply. -->
 
 ## What & why
 

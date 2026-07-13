@@ -1,5 +1,5 @@
 [project]
-name = "sneak"
+name = "open-finance-arg"
 version = "0.2.0"
 description = "Local, read-only, multi-connector personal-finance aggregator with a REST API and a connector plugin SDK."
 readme = "README.md"
@@ -14,30 +14,30 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Run the REST service (`sneak serve`)
+# Run the REST service (`open-finance-arg serve`)
 api = ["fastapi>=0.110", "uvicorn[standard]>=0.27"]
 # Browser-transport connectors (Galicia movements, Belo)
 fallback = ["playwright>=1.44"]
 dev = ["pytest>=8", "ruff>=0.5", "fastapi>=0.110", "uvicorn[standard]>=0.27"]
 
 [project.scripts]
-sneak = "sneak.cli:main"
+open-finance-arg = "open_finance_arg.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/pedromarotta/sneak"
-Repository = "https://github.com/pedromarotta/sneak"
+Homepage = "https://github.com/pedromarotta/open-finance-arg"
+Repository = "https://github.com/pedromarotta/open-finance-arg"
 
-# Third-party connectors advertise themselves under this entry-point group; sneak
+# Third-party connectors advertise themselves under this entry-point group; open-finance-arg
 # discovers them at startup. See CONNECTORS.md.
-# [project.entry-points."sneak.connectors"]
-# my_bank = "sneak_my_bank"
+# [project.entry-points."open_finance_arg.connectors"]
+# my_bank = "open_finance_arg_my_bank"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["sneak*", "core*", "storage*", "sync*", "connectors*"]
+include = ["open_finance_arg*", "core*", "storage*", "sync*", "connectors*"]
 
 [tool.ruff]
 line-length = 100

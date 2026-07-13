@@ -25,7 +25,7 @@ def open_db(db_path: str | None = None) -> sqlite3.Connection:
 
 # --- Discovery / freshness -------------------------------------------------
 def list_connectors(conn: sqlite3.Connection) -> list[dict]:
-    """Every enabled connector with cadence + freshness (the `sneak list` view)."""
+    """Every enabled connector with cadence + freshness (the `open-finance-arg list` view)."""
     now = db.now_iso()
     limits = staleness_limits()
     status = {s["source"]: s for s in repo.connector_status(conn, now, limits)}

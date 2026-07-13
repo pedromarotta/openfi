@@ -1,10 +1,10 @@
 """Generate a new connector as a self-contained, installable plugin package.
 
-    sneak new-connector acme            # -> ./sneak_acme/  (a pip-installable plugin)
+    open-finance-arg new-connector acme            # -> ./open_finance_arg_acme/  (a pip-installable plugin)
 
-The generated package imports only the stable `sneak` SDK, self-registers when
-configured, and advertises itself under the `sneak.connectors` entry point so
-that `pip install .` makes `sneak` discover it automatically. Fill in the two
+The generated package imports only the stable `open-finance-arg` SDK, self-registers when
+configured, and advertises itself under the `open_finance_arg.connectors` entry point so
+that `pip install .` makes `open-finance-arg` discover it automatically. Fill in the two
 pure functions in operations.py (build the request, parse the response) and it's
 live. Nothing here touches the network.
 """
@@ -38,9 +38,9 @@ def _render(template: str, slug: str) -> str:
 
 
 def create_connector(name: str, out_dir: str | Path = ".") -> Path:
-    """Write a `sneak_<slug>/` plugin package under `out_dir`. Returns its path."""
+    """Write a `open_finance_arg_<slug>/` plugin package under `out_dir`. Returns its path."""
     slug = slugify(name)
-    pkg = f"sneak_{slug}"
+    pkg = f"open_finance_arg_{slug}"
     root = Path(out_dir) / pkg
     if root.exists():
         raise FileExistsError(f"{root} already exists")
@@ -58,15 +58,15 @@ def create_connector(name: str, out_dir: str | Path = ".") -> Path:
 # ---------------------------------------------------------------------------
 # Templates (placeholders: __NAME__ slug, __CLASS__ CamelCase, __UPPER__ ENV prefix)
 # ---------------------------------------------------------------------------
-_INIT = '''"""__NAME__ connector for sneak (generated scaffold).
+_INIT = '''"""__NAME__ connector for open-finance-arg (generated scaffold).
 
 Registers a ConnectorSpec when its credentials are configured. `setup()` runs on
-import (so `import sneak___NAME__` is enough) and is also the entry-point target.
+import (so `import open_finance_arg___NAME__` is enough) and is also the entry-point target.
 """
 
 from __future__ import annotations
 
-from sneak import ConnectorSpec, make_session, register
+from open_finance_arg import ConnectorSpec, make_session, register
 
 from .config import __CLASS__Settings, load_settings
 from .operations import REGISTRY
@@ -100,7 +100,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
-from sneak import BaseSettings
+from open_finance_arg import BaseSettings
 
 
 @dataclass(frozen=True)
@@ -137,7 +137,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sneak import Account, Operation, RequestSpec, Response, Transaction  # noqa: F401
+from open_finance_arg import Account, Operation, RequestSpec, Response, Transaction  # noqa: F401
 
 
 def build_accounts(params: dict[str, Any], settings) -> RequestSpec:
@@ -177,34 +177,34 @@ REGISTRY = {
 '''
 
 _PYPROJECT = '''[project]
-name = "sneak-__NAME__"
+name = "open-finance-arg-__NAME__"
 version = "0.1.0"
-description = "sneak connector for __NAME__"
+description = "open-finance-arg connector for __NAME__"
 requires-python = ">=3.11"
-dependencies = ["sneak"]
+dependencies = ["open-finance-arg"]
 
-# This is what makes `sneak` discover the connector after `pip install .`
-[project.entry-points."sneak.connectors"]
-__NAME__ = "sneak___NAME__"
+# This is what makes `open-finance-arg` discover the connector after `pip install .`
+[project.entry-points."open_finance_arg.connectors"]
+__NAME__ = "open_finance_arg___NAME__"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["sneak___NAME__"]
+packages = ["open_finance_arg___NAME__"]
 '''
 
-_README = '''# sneak-__NAME__
+_README = '''# open-finance-arg-__NAME__
 
-A [sneak](https://github.com/pedromarotta/sneak) connector for **__NAME__**.
+A [open-finance-arg](https://github.com/pedromarotta/open-finance-arg) connector for **__NAME__**.
 
 ## Develop
 
-1. Implement `build_*` / `parse_*` in `sneak___NAME__/operations.py` — two pure
+1. Implement `build_*` / `parse_*` in `open_finance_arg___NAME__/operations.py` — two pure
    functions per operation (describe the request, map the response to
    `Account` / `Transaction` / `Holding`).
-2. Declare any credentials in `sneak___NAME__/config.py` and gate registration
+2. Declare any credentials in `open_finance_arg___NAME__/config.py` and gate registration
    on them in `__init__.py`.
 
 ## Install & enable
@@ -212,10 +212,10 @@ A [sneak](https://github.com/pedromarotta/sneak) connector for **__NAME__**.
 ```bash
 pip install -e .                 # installs the plugin + its entry point
 export __UPPER___API_KEY=...     # the credential your load_settings() reads
-sneak list                       # __NAME__ now appears
-sneak sync __NAME__              # run it
+open-finance-arg list                       # __NAME__ now appears
+open-finance-arg sync __NAME__              # run it
 ```
 
-`sneak` discovers this package automatically via the `sneak.connectors`
+`open-finance-arg` discovers this package automatically via the `open_finance_arg.connectors`
 entry point — no edits to the core repo required.
 '''

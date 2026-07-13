@@ -4,11 +4,11 @@
 
 1. **Bundled** connectors in this repo (`connectors` package), imported for their
    registration side effects (unchanged from the CLI's original behaviour).
-2. **Installed plugins** advertised under the `sneak.connectors` entry-point group.
+2. **Installed plugins** advertised under the `open_finance_arg.connectors` entry-point group.
    Any pip-installed package can ship a connector by declaring, in its packaging
    metadata::
 
-       [project.entry-points."sneak.connectors"]
+       [project.entry-points."open_finance_arg.connectors"]
        my_bank = "my_bank_connector"          # module imported for its register() side effect
        # or point at a callable that registers on call:
        my_bank = "my_bank_connector:setup"
@@ -27,15 +27,15 @@ import importlib
 import logging
 from importlib import metadata
 
-log = logging.getLogger("sneak.bootstrap")
+log = logging.getLogger("open_finance_arg.bootstrap")
 
-ENTRY_POINT_GROUP = "sneak.connectors"
+ENTRY_POINT_GROUP = "open_finance_arg.connectors"
 
 _loaded = False
 
 
 def load_connectors(*, reload: bool = False) -> list[str]:
-    """Import bundled connectors and every installed `sneak.connectors` plugin.
+    """Import bundled connectors and every installed `open_finance_arg.connectors` plugin.
 
     Returns the list of registered connector names. Safe to call more than once;
     pass `reload=True` to force re-discovery (e.g. in tests).

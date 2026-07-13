@@ -1,6 +1,6 @@
-# sneak
+# Open Finance Arg
 
-[![CI](https://github.com/pedromarotta/sneak/actions/workflows/ci.yml/badge.svg)](https://github.com/pedromarotta/sneak/actions/workflows/ci.yml)
+[![CI](https://github.com/pedromarotta/open-finance-arg/actions/workflows/ci.yml/badge.svg)](https://github.com/pedromarotta/open-finance-arg/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -13,12 +13,12 @@ stays on your machine — it talks only to each provider's own API and your loca
 
 Three ways to use it:
 
-- **CLI** — `sneak sync` / `sneak list` / `sneak status` for a personal tracker.
-- **Service** — `sneak serve` exposes a read API (accounts, transactions,
+- **CLI** — `open-finance-arg sync` / `open-finance-arg list` / `open-finance-arg status` for a personal tracker.
+- **Service** — `open-finance-arg serve` exposes a read API (accounts, transactions,
   holdings, summary) with API-key auth and OpenAPI docs, so your own apps consume
   a normalized, connector-agnostic view.
 - **Plugin SDK** — anyone can add a connector as a pip-installable package
-  (discovered via entry points); `sneak new-connector` scaffolds one. See
+  (discovered via entry points); `open-finance-arg new-connector` scaffolds one. See
   [CONNECTORS.md](CONNECTORS.md).
 
 > Read-only by design: a write-guard (`core/guard.py`) refuses anything that
@@ -28,12 +28,12 @@ Three ways to use it:
 ## What it does
 
 ```bash
-sneak list             # connectors, cadence, last successful sync, staleness limit
-sneak sync             # sync all enabled connectors into finance.db
-sneak sync ibkr mp_a   # sync only the named connectors
-sneak status           # which connectors are stale (no recent OK sync)
-sneak serve            # run the REST API (apps consume this)
-sneak new-connector x  # scaffold a new connector plugin package
+open-finance-arg list             # connectors, cadence, last successful sync, staleness limit
+open-finance-arg sync             # sync all enabled connectors into finance.db
+open-finance-arg sync ibkr mp_a   # sync only the named connectors
+open-finance-arg status           # which connectors are stale (no recent OK sync)
+open-finance-arg serve            # run the REST API (apps consume this)
+open-finance-arg new-connector x  # scaffold a new connector plugin package
 ```
 
 (`python cli.py ...` still works as a shim.) `sync` runs each connector in
@@ -45,12 +45,12 @@ inserts no duplicate transactions.
 
 ```bash
 pip install -e ".[api]"
-export SNEAK_API_KEYS="a-key-for-your-app,another-for-a-second-app"   # required to lock it down
-sneak serve                       # http://127.0.0.1:8000  (docs at /docs)
+export OPEN_FINANCE_ARG_API_KEYS="a-key-for-your-app,another-for-a-second-app"   # required to lock it down
+open-finance-arg serve                       # http://127.0.0.1:8000  (docs at /docs)
 ```
 
 Apps authenticate with any configured key via `Authorization: Bearer <key>` or
-`X-API-Key: <key>`. If `SNEAK_API_KEYS` is unset the API runs in **open mode**
+`X-API-Key: <key>`. If `OPEN_FINANCE_ARG_API_KEYS` is unset the API runs in **open mode**
 (no auth) and says so loudly — convenient locally, never for exposed deploys.
 
 | method & path | returns |
@@ -71,8 +71,8 @@ curl -H "X-API-Key: $KEY" "http://127.0.0.1:8000/transactions?currency=USD&limit
 ```
 
 Interactive docs live at `/docs` (Swagger) and `/redoc`; the machine-readable
-schema at `/openapi.json`. Other service env vars: `SNEAK_DB_PATH`,
-`SNEAK_API_HOST`, `SNEAK_API_PORT`, `SNEAK_CORS_ORIGINS`.
+schema at `/openapi.json`. Other service env vars: `OPEN_FINANCE_ARG_DB_PATH`,
+`OPEN_FINANCE_ARG_API_HOST`, `OPEN_FINANCE_ARG_API_PORT`, `OPEN_FINANCE_ARG_CORS_ORIGINS`.
 
 Ready-to-run consumers are in [`examples/`](examples/): a dependency-free Python
 client and a single-file HTML dashboard. Since it's plain HTTP+JSON with an
@@ -84,11 +84,11 @@ A connector is a tiny package that registers a `ConnectorSpec` built from pure
 `Operation(build, parse)` pairs. Scaffold one and it's discovered automatically:
 
 ```bash
-sneak new-connector acme          # writes ./sneak_acme/ (a pip-installable plugin)
-# fill in build_*/parse_* in sneak_acme/sneak_acme/operations.py
-pip install -e ./sneak_acme
+open-finance-arg new-connector acme          # writes ./open_finance_arg_acme/ (a pip-installable plugin)
+# fill in build_*/parse_* in open_finance_arg_acme/open_finance_arg_acme/operations.py
+pip install -e ./open_finance_arg_acme
 export ACME_API_KEY=...            # the credential your load_settings() reads
-sneak list                         # 'acme' now appears — no edits to this repo
+open-finance-arg list                         # 'acme' now appears — no edits to this repo
 ```
 
 The full contract, the models to emit, and how discovery works are in
@@ -109,10 +109,10 @@ with your name.
 | _your connector_ | | | | | [add it →](CONTRIBUTING.md) |
 
 A connector self-registers on import **only when configured**, so unconfigured
-ones never error during a sync. `SNEAK_ENABLED=galicia,mp_a` further narrows the
+ones never error during a sync. `OPEN_FINANCE_ARG_ENABLED=galicia,mp_a` further narrows the
 active set (unset = all configured connectors). Missing your bank? Open a
-[connector request](https://github.com/pedromarotta/sneak/issues/new?template=connector_request.yml)
-or build it — `sneak new-connector` scaffolds the whole thing.
+[connector request](https://github.com/pedromarotta/open-finance-arg/issues/new?template=connector_request.yml)
+or build it — `open-finance-arg new-connector` scaffolds the whole thing.
 
 Maturity, as of now:
 
@@ -131,15 +131,15 @@ Maturity, as of now:
 ## Architecture
 
 ```
-sneak/                  the service + public SDK
+open_finance_arg/                  the service + public SDK
   __init__.py   stable SDK facade connectors import (ConnectorSpec, Operation, …)
   cli.py        list / sync / status / serve / new-connector
   service.py    connector-agnostic ops the API AND cli call (the MCP seam too)
-  bootstrap.py  connector discovery: bundled + `sneak.connectors` entry points
-  settings.py   service config (SNEAK_API_KEYS, SNEAK_DB_PATH, host/port, CORS)
+  bootstrap.py  connector discovery: bundled + `open_finance_arg.connectors` entry points
+  settings.py   service config (OPEN_FINANCE_ARG_API_KEYS, OPEN_FINANCE_ARG_DB_PATH, host/port, CORS)
   scaffold.py   `new-connector` plugin-package generator
   api/          FastAPI app: app.py, routes.py, deps.py (auth+DB), schemas.py
-cli.py                  backward-compatible shim -> sneak.cli
+cli.py                  backward-compatible shim -> open_finance_arg.cli
 sync/orchestrator.py    per-connector sync (isolated) + persist() + staleness sweep
 core/
   registry.py   ConnectorSpec registry; cadence + enable logic
@@ -171,7 +171,7 @@ The two ideas that make it extensible:
    to load its settings, build its session, and enumerate its operations. The same
    registry the REST API iterates is what an MCP server would iterate to expose each
    op as a tool. Connectors register whether they're bundled here or pip-installed
-   as third-party plugins (via the `sneak.connectors` entry-point group).
+   as third-party plugins (via the `open_finance_arg.connectors` entry-point group).
 
 ## Setup
 
@@ -227,12 +227,12 @@ day's statement isn't finalized yet. Retention is ~2 years; older history needs 
 XML statement import (not built).
 
 **Scheduled daily sync.** A macOS LaunchAgent
-(`~/Library/LaunchAgents/com.sneak.ibkr-sync.plist`) runs `cli.py sync ibkr` once a
+(`~/Library/LaunchAgents/com.openfinancearg.ibkr-sync.plist`) runs `cli.py sync ibkr` once a
 day at 09:00, logging to `logs/ibkr-sync.log`. Manage it with:
 
 ```bash
-launchctl bootout  gui/$(id -u)/com.sneak.ibkr-sync     # disable
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sneak.ibkr-sync.plist  # enable
+launchctl bootout  gui/$(id -u)/com.openfinancearg.ibkr-sync     # disable
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.openfinancearg.ibkr-sync.plist  # enable
 ```
 
 ## Galicia login (browser fallback)
@@ -265,10 +265,10 @@ pytest -q
 ## Contributing
 
 Contributions — especially **new connectors** — are very welcome. The fastest
-path: `sneak new-connector <name>` scaffolds an installable plugin; fill in two
+path: `open-finance-arg new-connector <name>` scaffolds an installable plugin; fill in two
 pure functions and it's live. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the
 full connector guide and PR checklist, **[CONNECTORS.md](CONNECTORS.md)** for the
-SDK reference, and the [connector request](https://github.com/pedromarotta/sneak/issues/new?template=connector_request.yml)
+SDK reference, and the [connector request](https://github.com/pedromarotta/open-finance-arg/issues/new?template=connector_request.yml)
 template to ask for (or claim) a provider. Merged connectors are credited in the
 gallery above.
 
@@ -284,7 +284,7 @@ issues: please report privately per the [Security Policy](SECURITY.md).
 - No third-party services, no telemetry — only each provider's own API and your
   local disk.
 - The API is **single-tenant**: it exposes whatever is in your `finance.db`. Set
-  `SNEAK_API_KEYS` before binding to anything but localhost (open mode is logged
+  `OPEN_FINANCE_ARG_API_KEYS` before binding to anything but localhost (open mode is logged
   loudly and is for local dev only), put TLS in front of it, and treat a key like
   a password. `POST /sync` is the only state-changing call and it only writes your
   own synced data — connectors still can't move money.

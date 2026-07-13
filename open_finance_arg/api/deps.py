@@ -1,6 +1,6 @@
 """FastAPI dependencies: service settings, per-request DB, and API-key auth.
 
-Auth model (single-tenant, self-hosted): the operator sets `SNEAK_API_KEYS` and
+Auth model (single-tenant, self-hosted): the operator sets `OPEN_FINANCE_ARG_API_KEYS` and
 hands one key to each app that should read the data. A request authenticates with
 either header::
 

@@ -1,7 +1,7 @@
-# Contributing to sneak
+# Contributing to open-finance-arg
 
 Thanks for helping! The most valuable contribution is usually a **new connector**
-— teaching sneak to read another bank, wallet, broker, or exchange. This guide
+— teaching open-finance-arg to read another bank, wallet, broker, or exchange. This guide
 covers that path and everything else.
 
 By contributing you agree your work is licensed under the project's [MIT license](LICENSE),
@@ -9,7 +9,7 @@ and that you follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Ground rules (non-negotiable)
 
-sneak is a **read-only** finance tool that runs on the user's own machine.
+open-finance-arg is a **read-only** finance tool that runs on the user's own machine.
 
 - **Never** commit secrets, tokens, real balances, or account numbers — not in
   code, tests, fixtures, or logs. Fixtures must be redacted or synthetic
@@ -17,13 +17,13 @@ sneak is a **read-only** finance tool that runs on the user's own machine.
 - Connectors must be **read-only**: no state-mutating requests. The write-guard
   (`core/guard.py`) blocks anything that looks like it moves money; don't try to
   work around it.
-- No telemetry, no phoning home. sneak talks only to each provider's own API and
+- No telemetry, no phoning home. open-finance-arg talks only to each provider's own API and
   the local disk.
 
 ## Dev setup
 
 ```bash
-git clone https://github.com/pedromarotta/sneak && cd sneak
+git clone https://github.com/pedromarotta/open-finance-arg && cd open-finance-arg
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"          # core + API + pytest + ruff
 pytest -q                        # 70+ offline tests, no network/credentials needed
@@ -40,12 +40,12 @@ You have two paths — both use the same SDK and contract (full reference in
 Best if it's niche, private, or you just want it live now:
 
 ```bash
-sneak new-connector acme         # scaffolds ./sneak_acme/ (an installable package)
-# implement build_*/parse_* in sneak_acme/sneak_acme/operations.py
-pip install -e ./sneak_acme
+open-finance-arg new-connector acme         # scaffolds ./open_finance_arg_acme/ (an installable package)
+# implement build_*/parse_* in open_finance_arg_acme/open_finance_arg_acme/operations.py
+pip install -e ./open_finance_arg_acme
 ```
 
-sneak discovers it via the `sneak.connectors` entry point — no changes to this
+open-finance-arg discovers it via the `open_finance_arg.connectors` entry point — no changes to this
 repo. Publish it to PyPI and open a PR that just **adds it to the gallery** below
 so others find it.
 
@@ -53,7 +53,7 @@ so others find it.
 
 Best for widely-used providers you want maintained here:
 
-1. Scaffold with `sneak new-connector`, then move the package into `connectors/<name>/`
+1. Scaffold with `open-finance-arg new-connector`, then move the package into `connectors/<name>/`
    and wire it into `connectors/__init__.py` (follow an existing connector).
 2. Add `build`/`parse` unit tests under `tests/` against a **redacted** fixture.
 3. Add your connector to the **gallery** in `README.md` — credit yourself.
@@ -71,8 +71,8 @@ Best for widely-used providers you want maintained here:
 
 Every merged connector gets **credited in the README gallery** with your GitHub
 handle, and you're the natural person we'll `@` for questions about that provider.
-Good first contributions are labeled [`good-first-issue`](https://github.com/pedromarotta/sneak/labels/good-first-issue);
-provider requests live under [`connector`](https://github.com/pedromarotta/sneak/labels/connector).
+Good first contributions are labeled [`good-first-issue`](https://github.com/pedromarotta/open-finance-arg/labels/good-first-issue);
+provider requests live under [`connector`](https://github.com/pedromarotta/open-finance-arg/labels/connector).
 
 ## Other changes
 
