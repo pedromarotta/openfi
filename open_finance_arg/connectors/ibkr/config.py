@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
-from core.config import REPO_ROOT, BaseSettings, _bool
+from open_finance_arg.core.config import BaseSettings, _bool
 
 
 @dataclass(frozen=True)
@@ -26,7 +26,7 @@ class IBKRSettings(BaseSettings):
 
 
 def load_settings() -> IBKRSettings:
-    load_dotenv(REPO_ROOT / ".env", override=False)
+    load_dotenv(override=False)
     return IBKRSettings(
         backend=os.getenv("IBKR_BACKEND", "httpx").strip() or "httpx",
         impersonate=os.getenv("IBKR_IMPERSONATE", "chrome").strip() or "chrome",

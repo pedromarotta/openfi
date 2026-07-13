@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from core.operations import (  # shared machinery + generic helpers
+from open_finance_arg.core.operations import (  # shared machinery + generic helpers
     Operation,
     RequestSpec,
     _ccy_from_label,
@@ -31,9 +31,9 @@ from core.operations import (  # shared machinery + generic helpers
     run,
 )
 
-from core.errors import AuthError, ConnectorError as GaliciaError
-from core.models import Account, AuthState, MovementsPage, Transaction
-from core.session import Response, Session
+from open_finance_arg.core.errors import AuthError, ConnectorError as GaliciaError
+from open_finance_arg.core.models import Account, AuthState, MovementsPage, Transaction
+from open_finance_arg.core.session import Response, Session
 
 from .config import Settings
 

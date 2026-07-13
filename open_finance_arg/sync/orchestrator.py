@@ -18,11 +18,11 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from core.models import Account, Holding, MovementsPage, Transaction
-from core.operations import run
-from core.registry import ConnectorSpec, enabled_connectors, staleness_limits
-from core.session import Response
-from storage import db, repo
+from open_finance_arg.core.models import Account, Holding, MovementsPage, Transaction
+from open_finance_arg.core.operations import run
+from open_finance_arg.core.registry import ConnectorSpec, enabled_connectors, staleness_limits
+from open_finance_arg.core.session import Response
+from open_finance_arg.storage import db, repo
 
 
 @dataclass

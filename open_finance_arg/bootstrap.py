@@ -41,7 +41,7 @@ def load_connectors(*, reload: bool = False) -> list[str]:
     pass `reload=True` to force re-discovery (e.g. in tests).
     """
     global _loaded
-    from core.registry import CONNECTORS
+    from open_finance_arg.core.registry import CONNECTORS
 
     if _loaded and not reload:
         return sorted(CONNECTORS)
@@ -55,7 +55,7 @@ def load_connectors(*, reload: bool = False) -> list[str]:
 
 def _load_bundled() -> None:
     try:
-        import connectors  # noqa: F401  registers bundled specs on import
+        from open_finance_arg import connectors  # noqa: F401  registers bundled specs on import
     except Exception as e:  # a broken bundled connector shouldn't kill the service
         log.warning("failed importing bundled connectors: %s", e)
 

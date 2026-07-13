@@ -11,7 +11,7 @@ import sqlite3
 
 from fastapi import APIRouter, Depends, Query
 
-from storage import repo
+from open_finance_arg.storage import repo
 
 from .. import __version__, service
 from .deps import get_conn, get_settings, require_key
@@ -32,7 +32,7 @@ router = APIRouter()
 
 @router.get("/health", response_model=HealthOut, tags=["meta"])
 def health(settings=Depends(get_settings)):
-    from core.registry import CONNECTORS
+    from open_finance_arg.core.registry import CONNECTORS
 
     return HealthOut(
         status="ok",

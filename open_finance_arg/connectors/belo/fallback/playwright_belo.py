@@ -26,7 +26,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from core.config import REPO_ROOT
+from open_finance_arg.core.config import REPO_ROOT
 from .. import config as belo_config
 
 # Matches the *.storage.json gitignore rule — cookies stay local.

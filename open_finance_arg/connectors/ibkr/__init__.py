@@ -6,8 +6,8 @@ defined in the Client Portal query (IBKR_QUERY_ID), not via the API.
 
 from __future__ import annotations
 
-from core.registry import ConnectorSpec, register
-from core.session import make_session
+from open_finance_arg.core.registry import ConnectorSpec, register
+from open_finance_arg.core.session import make_session
 
 from .config import IBKRSettings, load_settings
 from .operations import make_registry

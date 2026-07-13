@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core.registry import ConnectorSpec, register
+from open_finance_arg.core.registry import ConnectorSpec, register
 
 from .config import BeloSettings, load_settings
 from .operations import make_registry

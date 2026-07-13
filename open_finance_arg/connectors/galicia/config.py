@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from pathlib import Path
 
 from dotenv import load_dotenv
 
-from core.config import REPO_ROOT, _bool  # shared; single source of truth
+from open_finance_arg.core.config import _bool  # shared; single source of truth
 
 
 @dataclass(frozen=True)
@@ -35,13 +34,13 @@ class Settings:
 
 
 def load_settings(env_file: str | os.PathLike[str] | None = None) -> Settings:
-    """Load .env (defaults to <repo>/.env) into a Settings object.
+    """Load .env into a Settings object (searches from the current directory when
+    no explicit env_file is given).
 
     Does not override variables already present in the real environment, so you
     can also export them transiently for a one-off run.
     """
-    path = Path(env_file) if env_file else REPO_ROOT / ".env"
-    load_dotenv(path, override=False)
+    load_dotenv(env_file or None, override=False)
 
     return Settings(
         dni=os.getenv("GALICIA_DNI", ""),

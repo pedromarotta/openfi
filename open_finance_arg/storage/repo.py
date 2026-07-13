@@ -15,7 +15,7 @@ import sqlite3
 from datetime import datetime
 from typing import Iterable
 
-from core.models import Account, Holding, Transaction
+from open_finance_arg.core.models import Account, Holding, Transaction
 
 from .db import now_iso
 

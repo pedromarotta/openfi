@@ -21,10 +21,10 @@ import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterator
 
-from core.errors import AuthError, ConnectorError
-from core.models import Account, Holding, Transaction
-from core.operations import Operation, RequestSpec
-from core.session import Response, Session
+from open_finance_arg.core.errors import AuthError, ConnectorError
+from open_finance_arg.core.models import Account, Holding, Transaction
+from open_finance_arg.core.operations import Operation, RequestSpec
+from open_finance_arg.core.session import Response, Session
 
 from .config import IBKRSettings
 

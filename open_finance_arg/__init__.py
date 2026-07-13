@@ -19,29 +19,29 @@ needed to write a connector.
 
 from __future__ import annotations
 
-from core.config import BaseSettings
-from core.errors import (
+from open_finance_arg.core.config import BaseSettings
+from open_finance_arg.core.errors import (
     AuthError,
     BlockedError,
     ConnectorError,
     WriteGuardError,
 )
-from core.models import (
+from open_finance_arg.core.models import (
     Account,
     AuthState,
     Holding,
     MovementsPage,
     Transaction,
 )
-from core.operations import Operation, RequestSpec, fetch_raw, run
-from core.registry import (
+from open_finance_arg.core.operations import Operation, RequestSpec, fetch_raw, run
+from open_finance_arg.core.registry import (
     CONNECTORS,
     ConnectorSpec,
     enabled_connectors,
     register,
     staleness_limits,
 )
-from core.session import Response, Session, make_session
+from open_finance_arg.core.session import Response, Session, make_session
 
 __version__ = "0.2.0"
 

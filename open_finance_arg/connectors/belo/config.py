@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
-from core.config import REPO_ROOT, BaseSettings, _bool
+from open_finance_arg.core.config import BaseSettings, _bool
 
 
 @dataclass(frozen=True)
@@ -23,7 +23,7 @@ class BeloSettings(BaseSettings):
 
 
 def load_settings() -> BeloSettings:
-    load_dotenv(REPO_ROOT / ".env", override=False)
+    load_dotenv(override=False)
     return BeloSettings(
         backend=os.getenv("BELO_BACKEND", "curl_cffi").strip() or "curl_cffi",
         impersonate=os.getenv("BELO_IMPERSONATE", "chrome").strip() or "chrome",

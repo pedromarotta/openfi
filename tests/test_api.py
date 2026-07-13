@@ -5,10 +5,10 @@ import pytest
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from core.models import Account, Holding, Transaction  # noqa: E402
+from open_finance_arg.core.models import Account, Holding, Transaction  # noqa: E402
 from open_finance_arg.api import create_app  # noqa: E402
 from open_finance_arg.settings import ServiceSettings  # noqa: E402
-from storage import db, repo  # noqa: E402
+from open_finance_arg.storage import db, repo  # noqa: E402
 
 KEY = "test-key-123"
 

@@ -11,12 +11,12 @@ from pathlib import Path
 
 import pytest
 
-from core import guard
-from core.errors import WriteGuardError
-from core.models import Account, MovementsPage
-from core.session import Response
-from connectors.galicia.config import Settings
-from connectors.galicia import operations as ops
+from open_finance_arg.core import guard
+from open_finance_arg.core.errors import WriteGuardError
+from open_finance_arg.core.models import Account, MovementsPage
+from open_finance_arg.core.session import Response
+from open_finance_arg.connectors.galicia.config import Settings
+from open_finance_arg.connectors.galicia import operations as ops
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -94,7 +94,7 @@ def test_parse_seccion_mis_cuentas():
 
 
 def test_parse_seccion_raises_on_iserror():
-    from core.errors import ConnectorError as GaliciaError
+    from open_finance_arg.core.errors import ConnectorError as GaliciaError
     body = Response(status_code=200, headers={}, text='{"IsError":true,"Model":null}', url="x")
     with pytest.raises(GaliciaError):
         ops.SECCION_MIS_CUENTAS.parse(body)
@@ -123,7 +123,7 @@ def test_parse_movimientos_cuenta():
 def test_parse_movimientos_cerrarsesion():
     body = Response(status_code=200, headers={},
                     text='{"IsError":true,"Model":{"CerrarSesion":true}}', url="x")
-    from core.errors import AuthError
+    from open_finance_arg.core.errors import AuthError
     with pytest.raises(AuthError):
         ops.MOVIMIENTOS_CUENTA.parse(body)
 
@@ -135,7 +135,7 @@ def test_parse_tolerates_empty_and_missing_keys():
 
 
 def test_parse_raises_on_expired_session():
-    from core.errors import AuthError
+    from open_finance_arg.core.errors import AuthError
     expired = Response(status_code=302, headers={}, text="", url="x")
     # 302 here means redirected to login (not ok) -> treated as auth failure
     with pytest.raises(AuthError):

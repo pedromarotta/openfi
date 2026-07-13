@@ -12,9 +12,10 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from core.config import REPO_ROOT
-
-DB_PATH = REPO_ROOT / "finance.db"
+# The default store lives in the current working directory — NOT inside the
+# installed package. Override with OPEN_FINANCE_ARG_DB_PATH (see settings) or by
+# passing a path to connect().
+DB_PATH = Path("finance.db")
 
 
 def now_iso() -> str:

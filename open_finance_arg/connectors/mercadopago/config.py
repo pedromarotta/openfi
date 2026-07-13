@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
-from core.config import REPO_ROOT, BaseSettings, _bool
+from open_finance_arg.core.config import BaseSettings, _bool
 
 
 @dataclass(frozen=True)
@@ -18,7 +18,7 @@ class MPSettings(BaseSettings):
 
 
 def load_settings(account_key: str = "a") -> MPSettings:
-    load_dotenv(REPO_ROOT / ".env", override=False)
+    load_dotenv(override=False)
     p = f"MP_{account_key.upper()}_"
     return MPSettings(
         backend=os.getenv("MP_BACKEND", "httpx").strip() or "httpx",

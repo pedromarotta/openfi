@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from connectors.ibkr import operations as ibkr
-from core.errors import AuthError
-from core.models import Account, Holding, Transaction
-from core.session import Response
+from open_finance_arg.connectors.ibkr import operations as ibkr
+from open_finance_arg.core.errors import AuthError
+from open_finance_arg.core.models import Account, Holding, Transaction
+from open_finance_arg.core.session import Response
 
 FIXTURES = Path(__file__).parent / "fixtures" / "ibkr"
 

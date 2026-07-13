@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import httpx  # noqa: E402
 
-from connectors.mercadopago.config import load_settings  # noqa: E402
+from open_finance_arg.connectors.mercadopago.config import load_settings  # noqa: E402
 
 REPORT = "bank_report"   # account money ("dinero en cuenta"): balance + all movements
 

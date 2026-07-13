@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from core.registry import enabled_connectors, staleness_limits
-from storage import db, repo
-from sync import sync_all
-from sync.orchestrator import SyncResult
+from open_finance_arg.core.registry import enabled_connectors, staleness_limits
+from open_finance_arg.storage import db, repo
+from open_finance_arg.sync import sync_all
+from open_finance_arg.sync.orchestrator import SyncResult
 
 from .bootstrap import load_connectors
 

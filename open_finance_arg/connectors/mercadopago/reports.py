@@ -28,10 +28,10 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
-from core.errors import AuthError
-from core.models import Account, MovementsPage, Transaction
-from core.operations import Operation, RequestSpec
-from core.session import Response
+from open_finance_arg.core.errors import AuthError
+from open_finance_arg.core.models import Account, MovementsPage, Transaction
+from open_finance_arg.core.operations import Operation, RequestSpec
+from open_finance_arg.core.session import Response
 
 from .config import MPSettings
 

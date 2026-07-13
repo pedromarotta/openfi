@@ -130,6 +130,9 @@ Maturity, as of now:
 
 ## Architecture
 
+Everything ships under the single `open_finance_arg` package (nothing pollutes
+the top-level import namespace):
+
 ```
 open_finance_arg/                  the service + public SDK
   __init__.py   stable SDK facade connectors import (ConnectorSpec, Operation, …)
@@ -139,25 +142,25 @@ open_finance_arg/                  the service + public SDK
   settings.py   service config (OPEN_FINANCE_ARG_API_KEYS, OPEN_FINANCE_ARG_DB_PATH, host/port, CORS)
   scaffold.py   `new-connector` plugin-package generator
   api/          FastAPI app: app.py, routes.py, deps.py (auth+DB), schemas.py
-cli.py                  backward-compatible shim -> open_finance_arg.cli
-sync/orchestrator.py    per-connector sync (isolated) + persist() + staleness sweep
-core/
-  registry.py   ConnectorSpec registry; cadence + enable logic
-  operations.py Operation = (build, parse); run() funnel; multi-step drivers
-  session.py    backend-agnostic HTTP: curl_cffi (TLS/JA3 impersonation) | httpx
-  guard.py      read-only write-guard, runs on every request before the network
-  models.py     Account / Transaction / Holding / MovementsPage (normalized)
-  config.py     BaseSettings (transport knobs, shared by all connectors)
-  errors.py     typed errors: Auth / Blocked / WriteGuard
-storage/
-  db.py         SQLite connect + ordered schema migrations (no Alembic)
-  repo.py       upserts + reads (list/filter/paginate) + freshness primitives
-connectors/<name>/       bundled connectors (galicia, mercadopago, ibkr, belo)
-  config.py     env-prefixed Settings + load_settings()
-  operations.py build/parse pairs (pure, offline-testable) + REGISTRY
-  fallback/     Playwright drivers for browser-transport ops (galicia, belo)
-tools/          probes & capture helpers (har_to_request, redact_response, mp_probe…)
-tests/          offline parse/build/guard/storage/sync/api tests + redacted fixtures
+  core/
+    registry.py   ConnectorSpec registry; cadence + enable logic
+    operations.py Operation = (build, parse); run() funnel; multi-step drivers
+    session.py    backend-agnostic HTTP: curl_cffi (TLS/JA3 impersonation) | httpx
+    guard.py      read-only write-guard, runs on every request before the network
+    models.py     Account / Transaction / Holding / MovementsPage (normalized)
+    config.py     BaseSettings (transport knobs, shared by all connectors)
+    errors.py     typed errors: Auth / Blocked / WriteGuard
+  storage/
+    db.py         SQLite connect + ordered schema migrations (no Alembic)
+    repo.py       upserts + reads (list/filter/paginate) + freshness primitives
+  sync/orchestrator.py  per-connector sync (isolated) + persist() + staleness sweep
+  connectors/<name>/    bundled connectors (galicia, mercadopago, ibkr, belo)
+    config.py     env-prefixed Settings + load_settings()
+    operations.py build/parse pairs (pure, offline-testable) + REGISTRY
+    fallback/     Playwright drivers for browser-transport ops (galicia, belo)
+cli.py            backward-compatible shim -> open_finance_arg.cli
+tools/            probes & capture helpers (har_to_request, redact_response, mp_probe…)
+tests/            offline parse/build/guard/storage/sync/api tests + redacted fixtures
 ```
 
 The two ideas that make it extensible:

@@ -1,7 +1,7 @@
 """Storage layer tests — idempotent upserts, freshness primitives. Offline."""
 
-from core.models import Account, Holding, Transaction
-from storage import db, repo
+from open_finance_arg.core.models import Account, Holding, Transaction
+from open_finance_arg.storage import db, repo
 
 
 def mem():

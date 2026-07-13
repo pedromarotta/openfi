@@ -16,10 +16,10 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from core.errors import ConnectorError
-from core.models import Holding
-from core.operations import Operation, RequestSpec
-from core.session import Response
+from open_finance_arg.core.errors import ConnectorError
+from open_finance_arg.core.models import Holding
+from open_finance_arg.core.operations import Operation, RequestSpec
+from open_finance_arg.core.session import Response
 
 from .config import BeloSettings
 

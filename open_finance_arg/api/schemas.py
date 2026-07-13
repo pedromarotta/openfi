@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from core.models import Account, Holding, Transaction
+from open_finance_arg.core.models import Account, Holding, Transaction
 
 
 class AccountOut(BaseModel):

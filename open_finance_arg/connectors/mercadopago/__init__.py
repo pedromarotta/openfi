@@ -14,8 +14,8 @@ from __future__ import annotations
 
 from functools import partial
 
-from core.registry import ConnectorSpec, register
-from core.session import make_session
+from open_finance_arg.core.registry import ConnectorSpec, register
+from open_finance_arg.core.session import make_session
 
 from .config import MPSettings, load_settings
 from .reports import make_registry   # account-money report = balance + all movements

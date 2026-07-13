@@ -18,7 +18,7 @@ import hmac
 
 from fastapi import Depends, Header, HTTPException, Request, status
 
-from storage import db
+from open_finance_arg.storage import db
 
 from ..settings import ServiceSettings
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core.registry import ConnectorSpec, register
+from open_finance_arg.core.registry import ConnectorSpec, register
 
 from . import operations as gops
 from .config import Settings, load_settings

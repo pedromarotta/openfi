@@ -16,8 +16,8 @@ Requires the optional dependency:
 
 from __future__ import annotations
 
-from core.models import MovementsPage
-from core.session import Response
+from open_finance_arg.core.models import MovementsPage
+from open_finance_arg.core.session import Response
 
 from ..config import Settings
 from .playwright_login import fill_login_form, load_cookies, save_cookies

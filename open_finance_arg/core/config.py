@@ -9,10 +9,6 @@ can consume any connector's settings by duck typing.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
-
-# Repo root = parent of the core/ package (i.e. the project directory).
-REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _bool(value: str | None, default: bool) -> bool:

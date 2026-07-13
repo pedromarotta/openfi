@@ -15,10 +15,10 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from core.errors import AuthError
-from core.models import Account, MovementsPage, Transaction
-from core.operations import Operation, RequestSpec, _num, _safe_json
-from core.session import Response
+from open_finance_arg.core.errors import AuthError
+from open_finance_arg.core.models import Account, MovementsPage, Transaction
+from open_finance_arg.core.operations import Operation, RequestSpec, _num, _safe_json
+from open_finance_arg.core.session import Response
 
 from .config import MPSettings
 

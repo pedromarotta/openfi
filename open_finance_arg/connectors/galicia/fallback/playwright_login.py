@@ -22,8 +22,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from core.config import REPO_ROOT
-from core.session import Session, make_session
+from open_finance_arg.core.config import REPO_ROOT
+from open_finance_arg.core.session import Session, make_session
 
 from ..config import Settings
 

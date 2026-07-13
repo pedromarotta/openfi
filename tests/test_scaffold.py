@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from core.registry import CONNECTORS
+from open_finance_arg.core.registry import CONNECTORS
 from open_finance_arg.scaffold import create_connector, slugify
 
 
