@@ -1,0 +1,35 @@
+name: 🐛 Bug report
+description: Something isn't working as documented.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what you got. Include the command / endpoint.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. sneak sync ...
+        2. GET /transactions?...
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: "0.2.0 or a git SHA"
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "3.12"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / traceback
+      description: Paste any error output. **Redact tokens, balances, account numbers, and other personal data.**
+      render: shell

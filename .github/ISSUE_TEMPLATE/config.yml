@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 Questions & ideas
+    url: https://github.com/pedromarotta/sneak/discussions
+    about: Ask questions, propose ideas, or show off an app you built on sneak.
+  - name: 🔒 Report a security issue
+    url: https://github.com/pedromarotta/sneak/security/advisories/new
+    about: Please report vulnerabilities privately (see SECURITY.md).

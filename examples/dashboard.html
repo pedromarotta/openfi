@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>sneak dashboard (example)</title>
+  <style>
+    :root { color-scheme: light dark; --bg:#fff; --fg:#111; --muted:#666; --card:#f6f6f7; --line:#e2e2e5; --accent:#2b7; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#0d0d0f; --fg:#eee; --muted:#999; --card:#1a1a1d; --line:#2a2a2e; } }
+    * { box-sizing: border-box; }
+    body { font: 15px/1.5 system-ui, sans-serif; margin: 0; background: var(--bg); color: var(--fg); }
+    header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+    header h1 { font-size: 1.1rem; margin: 0 auto 0 0; }
+    input { font: inherit; padding: .4rem .6rem; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); }
+    button { font: inherit; padding: .4rem .9rem; border:0; border-radius:8px; background: var(--accent); color:#04140b; font-weight:600; cursor:pointer; }
+    main { padding: 1.25rem; max-width: 1000px; margin: 0 auto; }
+    .cards { display:grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap:.75rem; margin-bottom:1.5rem; }
+    .card { background: var(--card); border:1px solid var(--line); border-radius:12px; padding:.9rem; }
+    .card .k { color: var(--muted); font-size:.8rem; text-transform:uppercase; letter-spacing:.03em; }
+    .card .v { font-size:1.35rem; font-weight:700; margin-top:.2rem; font-variant-numeric: tabular-nums; }
+    h2 { font-size:.95rem; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin:1.5rem 0 .5rem; }
+    table { width:100%; border-collapse: collapse; }
+    th, td { text-align:left; padding:.45rem .5rem; border-bottom:1px solid var(--line); font-variant-numeric: tabular-nums; }
+    th { color: var(--muted); font-weight:600; font-size:.8rem; }
+    td.num { text-align:right; }
+    .neg { color:#e55; } .pos { color: var(--accent); }
+    #err { color:#e55; padding:0 1.25rem; }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>sneak</h1>
+    <input id="url" size="26" placeholder="http://127.0.0.1:8000" />
+    <input id="key" size="18" type="password" placeholder="API key (if any)" />
+    <button id="load">Load</button>
+  </header>
+  <p id="err"></p>
+  <main>
+    <div id="cards" class="cards"></div>
+    <h2>Accounts</h2>
+    <table id="accounts"><tbody class="muted"><tr><td>Enter your server URL + key and hit Load.</td></tr></tbody></table>
+    <h2>Latest transactions</h2>
+    <table id="txns"><tbody></tbody></table>
+  </main>
+
+  <script>
+    // A single-file, zero-dependency example. The server must allow this page's
+    // origin via SNEAK_CORS_ORIGINS (or serve this file from the same origin).
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n, ccy) => n == null ? "" : n.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2}) + (ccy ? " " + ccy : "");
+
+    async function api(base, key, path) {
+      const res = await fetch(base.replace(/\/$/, "") + path, {
+        headers: key ? { "X-API-Key": key } : {},
+      });
+      if (!res.ok) throw new Error(path + " -> HTTP " + res.status);
+      return res.json();
+    }
+
+    async function load() {
+      const base = $("url").value.trim() || "http://127.0.0.1:8000";
+      const key = $("key").value.trim();
+      $("err").textContent = "";
+      try {
+        localStorage.setItem("sneak_url", base); localStorage.setItem("sneak_key", key);
+        const [summary, accounts, txns] = await Promise.all([
+          api(base, key, "/summary"),
+          api(base, key, "/accounts"),
+          api(base, key, "/transactions?limit=25"),
+        ]);
+        renderCards(summary);
+        renderAccounts(accounts);
+        renderTxns(txns.items);
+      } catch (e) {
+        $("err").textContent = e.message + " — is `sneak serve` running, the key correct, and CORS allowed?";
+      }
+    }
+
+    function renderCards(s) {
+      const cells = [];
+      for (const [ccy, amt] of Object.entries(s.cash_by_currency)) cells.push(["Cash " + ccy, fmt(amt)]);
+      for (const [ccy, amt] of Object.entries(s.holdings_value_by_currency)) cells.push(["Holdings " + ccy, fmt(amt)]);
+      cells.push(["Transactions", s.counts.transactions.toLocaleString()]);
+      $("cards").innerHTML = cells.map(([k, v]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+    }
+
+    function renderAccounts(accts) {
+      const rows = accts.map(a => `<tr><td>${a.source}</td><td>${a.kind}</td><td>${a.currency}</td><td class="num">${fmt(a.balance)}</td></tr>`).join("");
+      $("accounts").innerHTML = `<thead><tr><th>Source</th><th>Kind</th><th>Ccy</th><th class="num">Balance</th></tr></thead><tbody>${rows}</tbody>`;
+    }
+
+    function renderTxns(items) {
+      const rows = items.map(t => `<tr><td>${t.date}</td><td>${t.source}</td><td>${(t.description||"").slice(0,50)}</td><td class="num ${t.amount<0?'neg':'pos'}">${fmt(t.amount, t.currency)}</td></tr>`).join("");
+      $("txns").innerHTML = `<thead><tr><th>Date</th><th>Source</th><th>Description</th><th class="num">Amount</th></tr></thead><tbody>${rows}</tbody>`;
+    }
+
+    $("load").addEventListener("click", load);
+    $("url").value = localStorage.getItem("sneak_url") || "http://127.0.0.1:8000";
+    $("key").value = localStorage.getItem("sneak_key") || "";
+  </script>
+</body>
+</html>

@@ -7,7 +7,6 @@ tools/redact_response.py, these tests lock the parser's contract to it.
     pytest -q
 """
 
-import json
 from pathlib import Path
 
 import pytest

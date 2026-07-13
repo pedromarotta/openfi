@@ -1,0 +1,43 @@
+name: 🔌 Connector request
+description: Request a connector for a bank / wallet / broker / exchange (or claim one to build).
+title: "[connector] <provider name>"
+labels: ["connector", "help-wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Want sneak to read a provider it doesn't support yet? File it here.
+        Want to **build** it? Comment "claiming this" and see
+        [CONTRIBUTING.md](../blob/main/CONTRIBUTING.md) — `sneak new-connector`
+        scaffolds the whole thing.
+  - type: input
+    id: provider
+    attributes:
+      label: Provider
+      description: Name of the bank / wallet / broker / exchange, and country.
+      placeholder: "Brubank (Argentina)"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What data does it expose?
+      multiple: true
+      options:
+        - Account balances
+        - Transactions / movements
+        - Holdings / positions (crypto or securities)
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: How is it accessed?
+      description: Public API? Docs link? Web app (XHR/JSON)? Native-app-only? Any auth notes (token, OAuth, MFA)?
+      placeholder: "Public REST API at api.example.com, bearer token from the app settings."
+  - type: checkboxes
+    id: willing
+    attributes:
+      label: Contribution
+      options:
+        - label: I'm willing to help build or test this connector.

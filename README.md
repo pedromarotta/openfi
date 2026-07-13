@@ -1,5 +1,10 @@
 # sneak
 
+[![CI](https://github.com/pedromarotta/sneak/actions/workflows/ci.yml/badge.svg)](https://github.com/pedromarotta/sneak/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
 Local, **read-only** personal-finance aggregator and **service**. It pulls
 balances, transactions, and holdings from banks / wallets / brokers through
 pluggable connectors into one local SQLite file (`finance.db`), and serves them
@@ -69,6 +74,10 @@ Interactive docs live at `/docs` (Swagger) and `/redoc`; the machine-readable
 schema at `/openapi.json`. Other service env vars: `SNEAK_DB_PATH`,
 `SNEAK_API_HOST`, `SNEAK_API_PORT`, `SNEAK_CORS_ORIGINS`.
 
+Ready-to-run consumers are in [`examples/`](examples/): a dependency-free Python
+client and a single-file HTML dashboard. Since it's plain HTTP+JSON with an
+OpenAPI schema, you can generate a typed client for any language.
+
 ## Adding a connector
 
 A connector is a tiny package that registers a `ConnectorSpec` built from pure
@@ -85,18 +94,25 @@ sneak list                         # 'acme' now appears — no edits to this rep
 The full contract, the models to emit, and how discovery works are in
 [CONNECTORS.md](CONNECTORS.md).
 
-## Connectors
+## Connector gallery
 
-| connector | source key(s) | transport | yields | enabled when |
-|---|---|---|---|---|
-| **galicia** | `galicia` | curl replay (balances) + browser SSO (movements) | accounts, transactions | always (needs `GALICIA_*` + a Playwright login) |
-| **mercadopago** | `mp_a`, `mp_b` | API driver (`release_report` CSV) | account + transactions | per-account, when `MP_<X>_ACCESS_TOKEN` is set |
-| **ibkr** | `ibkr` | API driver (Flex Web Service, XML) | holdings, trades, cash, accounts | when `IBKR_FLEX_TOKEN` is set |
-| **belo** | `belo` | browser scrape (no public API) | crypto holdings | when `BELO_USER` is set |
+Bundled connectors (maintained in this repo). **Third-party connectors** are
+pip-installable plugins — [contribute one](CONTRIBUTING.md) and it's listed here
+with your name.
+
+| connector | source key(s) | transport | yields | enabled when | maintainer |
+|---|---|---|---|---|---|
+| **galicia** | `galicia` | curl replay (balances) + browser SSO (movements) | accounts, transactions | always (needs `GALICIA_*` + a Playwright login) | [@pedromarotta](https://github.com/pedromarotta) |
+| **mercadopago** | `mp_a`, `mp_b` | API driver (`release_report` CSV) | account + transactions | per-account, when `MP_<X>_ACCESS_TOKEN` is set | [@pedromarotta](https://github.com/pedromarotta) |
+| **ibkr** | `ibkr` | API driver (Flex Web Service, XML) | holdings, trades, cash, accounts | when `IBKR_FLEX_TOKEN` is set | [@pedromarotta](https://github.com/pedromarotta) |
+| **belo** | `belo` | browser scrape (no public API) | crypto holdings | when `BELO_USER` is set | [@pedromarotta](https://github.com/pedromarotta) |
+| _your connector_ | | | | | [add it →](CONTRIBUTING.md) |
 
 A connector self-registers on import **only when configured**, so unconfigured
 ones never error during a sync. `SNEAK_ENABLED=galicia,mp_a` further narrows the
-active set (unset = all configured connectors).
+active set (unset = all configured connectors). Missing your bank? Open a
+[connector request](https://github.com/pedromarotta/sneak/issues/new?template=connector_request.yml)
+or build it — `sneak new-connector` scaffolds the whole thing.
 
 Maturity, as of now:
 
@@ -245,6 +261,19 @@ network, no credentials needed:
 ```bash
 pytest -q
 ```
+
+## Contributing
+
+Contributions — especially **new connectors** — are very welcome. The fastest
+path: `sneak new-connector <name>` scaffolds an installable plugin; fill in two
+pure functions and it's live. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the
+full connector guide and PR checklist, **[CONNECTORS.md](CONNECTORS.md)** for the
+SDK reference, and the [connector request](https://github.com/pedromarotta/sneak/issues/new?template=connector_request.yml)
+template to ask for (or claim) a provider. Merged connectors are credited in the
+gallery above.
+
+By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Security
+issues: please report privately per the [Security Policy](SECURITY.md).
 
 ## Safety
 
