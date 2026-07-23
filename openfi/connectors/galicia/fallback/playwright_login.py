@@ -22,13 +22,13 @@ import json
 from pathlib import Path
 from typing import Any
 
-from openfi.core.config import REPO_ROOT
 from openfi.core.session import Session, make_session
 
 from ..config import Settings
 
-# Matches the *.storage.json gitignore rule — cookies stay local, never committed.
-COOKIE_FILE = REPO_ROOT / "galicia.storage.json"
+# Cookies live next to the SQLite store (both CWD-relative — you run openfi from
+# the project dir). Matches the *.storage.json gitignore rule — never committed.
+COOKIE_FILE = Path.cwd() / "galicia.storage.json"
 
 
 def fill_login_form(page, settings: Settings) -> None:

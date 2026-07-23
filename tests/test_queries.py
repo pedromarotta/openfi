@@ -87,6 +87,36 @@ def test_connector_status_reports_stale_and_never_synced():
     assert status["galicia"]["age_seconds"] is None
 
 
+def test_connector_status_needs_login_on_auth_error_only():
+    conn = mem()
+    # galicia: latest run failed with an auth-type error -> needs re-login
+    repo.record_sync(conn, "galicia", "2026-06-01T00:00:00+00:00",
+                     "2026-06-01T00:00:01+00:00", "error",
+                     error="AuthError: GetSeccionMisCuentas -> 401; session expired.")
+    # ibkr: latest run failed transiently -> NOT a re-login case
+    repo.record_sync(conn, "ibkr", "2026-06-01T00:00:00+00:00",
+                     "2026-06-01T00:00:01+00:00", "error",
+                     error="TimeoutError: connection timed out")
+    now = "2026-06-01T01:00:00+00:00"
+    status = {s["source"]: s for s in
+              repo.connector_status(conn, now, {"galicia": 86_400, "ibkr": 86_400})}
+    assert status["galicia"]["needs_login"] is True
+    assert status["ibkr"]["needs_login"] is False
+
+
+def test_connector_status_needs_login_false_after_recovery():
+    conn = mem()
+    # an auth failure followed by a later OK run -> no longer needs login
+    repo.record_sync(conn, "galicia", "2026-06-01T00:00:00+00:00",
+                     "2026-06-01T00:00:01+00:00", "error", error="AuthError: 401")
+    repo.record_sync(conn, "galicia", "2026-06-01T00:10:00+00:00",
+                     "2026-06-01T00:10:01+00:00", "ok", {"accounts": 2})
+    now = "2026-06-01T01:00:00+00:00"
+    status = {s["source"]: s for s in
+              repo.connector_status(conn, now, {"galicia": 86_400})}
+    assert status["galicia"]["needs_login"] is False
+
+
 def test_recent_syncs_newest_first():
     conn = mem()
     repo.record_sync(conn, "mp_a", "t1", "t1", "ok")

@@ -275,9 +275,26 @@ def recent_syncs(conn: sqlite3.Connection, source: str | None = None,
     return [dict(r) for r in rows]
 
 
+# Error substrings that mean "the credential/session is dead, re-auth needed"
+# (vs a transient network/rate-limit blip). Kept small and precise: matched against
+# the stored `error` text, which is formatted "{ExceptionType}: {message}".
+_AUTH_ERROR_HINTS = ("AuthError", "CerrarSesion", "401", "403",
+                     "expired", "Unauthorized", "invalid_token", "login")
+
+
+def last_run(conn: sqlite3.Connection, source: str) -> dict | None:
+    """Most recent sync_runs row for `source` (any status), or None."""
+    row = conn.execute(
+        "SELECT * FROM sync_runs WHERE source = ? ORDER BY id DESC LIMIT 1",
+        (source,)).fetchone()
+    return dict(row) if row else None
+
+
 def connector_status(conn: sqlite3.Connection, now: str,
                      limits: dict[str, int]) -> list[dict]:
-    """Per-connector freshness: last OK sync, age, staleness limit, stale flag.
+    """Per-connector freshness: last OK sync, age, staleness limit, stale flag,
+    and a `needs_login` signal when the latest run failed with an auth-type error
+    (so a connector whose session/token expired never silently goes dark).
     Driven by `limits` (source -> max age seconds) so it covers every registered
     connector, even ones that have never produced a sync_run."""
     now_dt = datetime.fromisoformat(now)
@@ -285,12 +302,21 @@ def connector_status(conn: sqlite3.Connection, now: str,
     for source, limit in limits.items():
         last = last_ok_sync(conn, source)
         age = None if last is None else (now_dt - datetime.fromisoformat(last)).total_seconds()
+        run = last_run(conn, source)
+        last_error = run.get("error") if run else None
+        needs_login = bool(
+            run and run.get("status") == "error" and last_error
+            and any(h.lower() in last_error.lower() for h in _AUTH_ERROR_HINTS)
+        )
         out.append({
             "source": source,
             "last_ok_sync": last,
             "age_seconds": age,
             "staleness_limit_seconds": limit,
             "stale": age is None or age > limit,
+            "last_status": run.get("status") if run else None,
+            "last_error": last_error,
+            "needs_login": needs_login,
         })
     return out
 

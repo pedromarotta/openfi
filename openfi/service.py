@@ -39,6 +39,8 @@ def list_connectors(conn: sqlite3.Connection) -> list[dict]:
             "last_ok_sync": st.get("last_ok_sync"),
             "age_seconds": st.get("age_seconds"),
             "stale": st.get("stale", True),
+            "needs_login": st.get("needs_login", False),
+            "last_error": st.get("last_error"),
         })
     return out
 

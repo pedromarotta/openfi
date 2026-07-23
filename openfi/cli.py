@@ -36,10 +36,13 @@ def _fmt_age(age_seconds: float | None) -> str:
 def cmd_list(_args) -> int:
     service.ensure_connectors_loaded()
     conn = service.open_db()
-    print(f"{'connector':<16} {'cadence':<8} {'last ok sync':<14} {'staleness limit'}")
+    print(f"{'connector':<16} {'cadence':<8} {'last ok sync':<14} "
+          f"{'staleness limit':<16} {'health'}")
     for c in service.list_connectors(conn):
+        health = "⚠ re-login needed" if c.get("needs_login") else ""
         print(f"{c['name']:<16} {c['cadence']:<8} "
-              f"{_fmt_age(c['age_seconds']):<14} {_fmt_dur(c['staleness_limit_seconds'])}")
+              f"{_fmt_age(c['age_seconds']):<14} "
+              f"{_fmt_dur(c['staleness_limit_seconds']):<16} {health}")
     return 0
 
 
@@ -65,8 +68,11 @@ def cmd_status(_args) -> int:
     print("STALE connectors (no successful sync within their limit):")
     for s in stale:
         age = _fmt_age(s["age_seconds"])
+        hint = "  ⚠ re-login needed" if s.get("needs_login") else ""
         print(f"  {s['source']}: last ok {s['last_ok_sync'] or 'never'} "
-              f"(age {age}, limit {_fmt_dur(s['staleness_limit_seconds'])})")
+              f"(age {age}, limit {_fmt_dur(s['staleness_limit_seconds'])}){hint}")
+        if s.get("needs_login") and s.get("last_error"):
+            print(f"      last error: {s['last_error'][:100]}")
     return 1
 
 

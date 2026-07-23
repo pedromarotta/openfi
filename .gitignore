@@ -28,6 +28,10 @@ logs/
 # Playwright
 playwright-state/
 *.storage.json
+# Live auth tokens / probe state — secrets, keep local only
+belo.state.json
+belo.tokens.json
+belo.login_debug.json
 
 # Unrelated other-project archive that lives in this folder — keep untracked
 files.zip

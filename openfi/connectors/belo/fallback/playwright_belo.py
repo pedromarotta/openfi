@@ -26,11 +26,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from openfi.core.config import REPO_ROOT
 from .. import config as belo_config
 
-# Matches the *.storage.json gitignore rule — cookies stay local.
-COOKIE_FILE = REPO_ROOT / "belo.storage.json"
+# Cookies live CWD-relative (you run openfi from the project dir). Matches the
+# *.storage.json gitignore rule — cookies stay local.
+COOKIE_FILE = Path.cwd() / "belo.storage.json"
 
 # TODO(confirm): the holdings XHR URL substring to intercept (from a capture).
 _HOLDINGS_URL_HINTS = ("balances", "wallet", "portfolio", "holdings", "assets")

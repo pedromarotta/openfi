@@ -17,11 +17,12 @@ import json
 from typing import Any
 
 from openfi.core.errors import ConnectorError
-from openfi.core.models import Holding
+from openfi.core.models import Holding, Transaction
 from openfi.core.operations import Operation, RequestSpec
 from openfi.core.session import Response
 
 from .config import BeloSettings
+from .email_parser import parse_operation_email
 
 _ACCOUNT_ID = "belo"        # single wallet
 
@@ -100,6 +101,32 @@ def holdings_op() -> Operation:
     )
 
 
+# ---------------------------------------------------------------------------
+# Email channel — the SHIPPED Belo path. Belo emails a receipt per operation;
+# the driver fetches them over IMAP and this maps them to Transactions. (The API
+# path is blocked by PairIP + root detection — see memory belo-native-app-only.)
+# ---------------------------------------------------------------------------
+def parse_transactions(resp: Response) -> list[Transaction]:
+    try:
+        msgs = json.loads(resp.text)
+    except Exception as e:
+        raise ConnectorError(f"Belo email payload was not JSON ({e}).")
+    if not isinstance(msgs, list):
+        raise ConnectorError("Belo email payload must be a JSON list of messages.")
+    return [t for m in msgs if isinstance(m, dict) and (t := parse_operation_email(m))]
+
+
+def transactions_op() -> Operation:
+    from .email_fetch import fetch_raw
+    return Operation(
+        name="get_transactions",
+        description="Belo transactions reconstructed from transaction@belo.app receipt emails (IMAP).",
+        build=_no_build,
+        parse=parse_transactions,
+        driver=fetch_raw,
+    )
+
+
 def make_registry() -> dict[str, Operation]:
-    op = holdings_op()
+    op = transactions_op()
     return {op.name: op}
