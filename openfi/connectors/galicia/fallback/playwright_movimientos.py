@@ -16,11 +16,16 @@ Requires the optional dependency:
 
 from __future__ import annotations
 
+from openfi.core.errors import AuthError
 from openfi.core.models import MovementsPage
 from openfi.core.session import Response
 
 from ..config import Settings
-from .playwright_login import fill_login_form, load_cookies, save_cookies
+from .playwright_login import load_cookies, on_login_page, save_cookies, submit_login
+
+
+def _logged_out(url: str) -> bool:
+    return on_login_page(url) or "sesionexpirada" in url or "CierreSesion" in url
 
 
 def fetch_movimientos_raw(
@@ -68,12 +73,12 @@ def fetch_movimientos_raw(
         page.goto(f"{settings.base_url}/inicio", wait_until="domcontentloaded", timeout=60_000)
 
         # Session dead/absent -> log in (seamless; no MFA prompt on this device).
-        if "/login" in page.url or "sesionexpirada" in page.url or "CierreSesion" in page.url:
+        if _logged_out(page.url):
             page.goto(f"{settings.base_url}/login", wait_until="domcontentloaded")
-            fill_login_form(page, settings)
-            page.click("#submitButton")
-            page.wait_for_url(lambda u: "/login" not in u, timeout=login_timeout_ms)
+            submit_login(page, settings, login_timeout_ms)
             page.goto(f"{settings.base_url}/inicio", wait_until="domcontentloaded", timeout=60_000)
+            if _logged_out(page.url):
+                raise AuthError("Galicia login failed: sent back to the login page.")
 
         # Refresh saved cookies so the fast curl balances path keeps working.
         try:

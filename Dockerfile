@@ -6,10 +6,6 @@ WORKDIR /app
 # Install deps first for better layer caching.
 COPY pyproject.toml requirements.txt README.md ./
 COPY openfi ./openfi
-COPY core ./core
-COPY storage ./storage
-COPY sync ./sync
-COPY connectors ./connectors
 
 RUN pip install --no-cache-dir -e ".[api]"
 
@@ -20,6 +16,7 @@ ENV OPENFI_DB_PATH=/data/finance.db \
 VOLUME /data
 EXPOSE 8000
 
-# Provide connector credentials via env / an env-file, and OPENFI_API_KEYS to lock
-# down the API. Runs the REST service; use `docker run ... openfi sync` for a sync.
+# Provide connector credentials via env / an env-file. OPENFI_API_KEYS is required:
+# this binds 0.0.0.0, and openfi won't start there without a key. Runs the REST
+# service; use `docker run ... openfi sync` for a sync.
 CMD ["openfi", "serve"]

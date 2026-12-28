@@ -118,7 +118,7 @@ LOGIN = Operation(
     description="Authenticate and establish a session (cookies/token).",
     build=_build_login,
     parse=_parse_login,
-    read_only=True,  # auth POST is allowlisted by the guard
+    read_only=True,  # the guard lets a POST to /LogIn through
 )
 
 
@@ -179,6 +179,15 @@ def _build_seccion_mis_cuentas(params: dict[str, Any], s: Settings) -> RequestSp
     )
 
 
+def _model(data: dict[str, Any], endpoint: str) -> dict[str, Any]:
+    """The payload. Without one (e.g. a login page instead of JSON) we read nothing,
+    which is not the same as having no accounts or movements."""
+    model = data.get("Model")
+    if not model:
+        raise AuthError(f"{endpoint}: no data in the response; session may be expired.")
+    return model
+
+
 def _parse_seccion_mis_cuentas(resp: Response) -> list[Account]:
     if not resp.ok:
         raise AuthError(
@@ -187,7 +196,7 @@ def _parse_seccion_mis_cuentas(resp: Response) -> list[Account]:
     data = _safe_json(resp) or {}
     if data.get("IsError"):
         raise GaliciaError(f"GetSeccionMisCuentas returned IsError: {data}")
-    markup = (data.get("Model") or {}).get("Html", "")
+    markup = _model(data, "GetSeccionMisCuentas").get("Html", "")
     out: list[Account] = []
     for box in _BOX_RE.findall(markup):
         aria = _ARIA_RE.search(box)
@@ -216,6 +225,7 @@ SECCION_MIS_CUENTAS = Operation(
     description="Dashboard 'Mis Cuentas' section: accounts, currency and balances.",
     build=_build_seccion_mis_cuentas,
     parse=_parse_seccion_mis_cuentas,
+    read_post=True,
 )
 
 
@@ -276,7 +286,7 @@ def _parse_movimientos_cuenta(resp: Response) -> MovementsPage:
     # "CantidadMovimientosRestantes":N}}. Each movement carries split
     # credit/debit es-AR amount strings (debit pre-signed) and currency only in
     # the *Label fields ("U$D..." vs "$...").
-    model = data.get("Model") or {}
+    model = _model(data, "GetMovimientosCuenta")
     txns = [_to_transaction(it) for it in (model.get("Movimientos") or [])]
     return MovementsPage(
         transactions=txns,
@@ -307,6 +317,7 @@ MOVIMIENTOS_CUENTA = Operation(
     build=_build_movimientos_cuenta,    # documents the underlying SPA request
     parse=_parse_movimientos_cuenta,    # reused by the browser path
     transport="browser",
+    read_post=True,
 )
 
 
@@ -317,6 +328,8 @@ MOVIMIENTOS_CUENTA = Operation(
 # seeds cookies into the Session before any of these run. The MCP server owns
 # that authenticated Session and exposes one tool per entry below.
 # ---------------------------------------------------------------------------
+# Movements go first: that browser run logs in again if the saved cookies expired, and
+# saves the new ones, which balances then use.
 REGISTRY: dict[str, Operation] = {
-    op.name: op for op in (SECCION_MIS_CUENTAS, MOVIMIENTOS_CUENTA)
+    op.name: op for op in (MOVIMIENTOS_CUENTA, SECCION_MIS_CUENTAS)
 }

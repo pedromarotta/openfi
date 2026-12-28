@@ -48,7 +48,8 @@ def load_settings(env_file: str | os.PathLike[str] | None = None) -> Settings:
         clave=os.getenv("GALICIA_CLAVE", ""),
         backend=os.getenv("GALICIA_BACKEND", "curl_cffi").strip() or "curl_cffi",
         impersonate=os.getenv("GALICIA_IMPERSONATE", "chrome").strip() or "chrome",
-        base_url=os.getenv("GALICIA_BASE_URL", "").rstrip("/"),
+        base_url=(os.getenv("GALICIA_BASE_URL", "").strip()
+                  or "https://onlinebanking.bancogalicia.com.ar").rstrip("/"),
         cuentas_url=os.getenv(
             "GALICIA_CUENTAS_URL", "https://cuentas.bancogalicia.com.ar"
         ).rstrip("/"),

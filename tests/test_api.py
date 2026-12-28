@@ -6,6 +6,7 @@ pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from openfi.core.models import Account, Holding, Transaction  # noqa: E402
+from openfi.core.registry import CONNECTORS, ConnectorSpec  # noqa: E402
 from openfi.api import create_app  # noqa: E402
 from openfi.settings import ServiceSettings  # noqa: E402
 from openfi.storage import db, repo  # noqa: E402
@@ -37,7 +38,9 @@ def _seed(path):
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, monkeypatch):
+    monkeypatch.setitem(CONNECTORS, "fake", ConnectorSpec(
+        name="fake", load_settings=lambda: None, build_session=lambda s: None, registry={}))
     path = tmp_path / "test.db"
     _seed(path)
     app = create_app(ServiceSettings(db_path=str(path), api_keys=(KEY,)))
@@ -49,7 +52,7 @@ def open_client(tmp_path):
     path = tmp_path / "open.db"
     _seed(path)
     app = create_app(ServiceSettings(db_path=str(path)))  # no keys -> open mode
-    return TestClient(app)
+    return TestClient(app, base_url="http://127.0.0.1:8000")
 
 
 def h(key=KEY):
@@ -61,7 +64,7 @@ def test_health_is_public(client):
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok" and body["auth"] == "enabled"
-    assert body["connectors"] >= 1  # galicia always registers
+    assert body["connectors"] >= 1
 
 
 def test_auth_required(client):
@@ -99,7 +102,7 @@ def test_holdings_and_summary(client):
 
 def test_connectors_and_syncs(client):
     names = {c["name"] for c in client.get("/connectors", headers=h()).json()}
-    assert "galicia" in names
+    assert "fake" in names
     runs = client.get("/syncs", headers=h(), params={"source": "mp_a"}).json()
     assert runs[0]["status"] == "ok"
 
@@ -114,3 +117,46 @@ def test_open_mode_needs_no_key(open_client):
     r = open_client.get("/accounts")
     assert r.status_code == 200
     assert open_client.get("/health").json()["auth"] == "open"
+
+
+# --- open mode only answers this machine ----------------------------------
+@pytest.mark.parametrize("host,code", [
+    ("127.0.0.1:8000", 200), ("localhost:8000", 200), ("[::1]:8000", 200),
+    ("evil.example", 400), ("127.0.0.1.evil.example:8000", 400),
+])
+def test_open_mode_checks_host(open_client, host, code):
+    assert open_client.get("/accounts", headers={"Host": host}).status_code == code
+
+
+def test_with_keys_any_host_is_fine(client):
+    assert client.get("/accounts", headers={**h(), "Host": "my.server"}).status_code == 200
+
+
+def test_open_mode_refuses_sync_from_another_site(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr("openfi.service.run_sync", lambda conn, only=None: calls.append(1) or [])
+    app = create_app(ServiceSettings(db_path=str(tmp_path / "o.db"),
+                                     cors_origins=("http://localhost:5500",)))
+    c = TestClient(app, base_url="http://127.0.0.1:8000")
+    for bad in ("https://evil.example", "null", "http://127.0.0.1:9999"):
+        assert c.post("/sync", headers={"Origin": bad}).status_code == 403
+    assert calls == []
+    assert c.post("/sync").status_code == 200
+    for ok in ("http://127.0.0.1:8000", "http://localhost:5500"):
+        assert c.post("/sync", headers={"Origin": ok}).status_code == 200
+    assert len(calls) == 3
+
+
+# --- dashboard -------------------------------------------------------------
+def test_dashboard_is_public_but_the_data_is_not(client, open_client):
+    for c in (client, open_client):
+        r = c.get("/")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
+    assert client.get("/accounts").status_code == 401
+    assert "/" not in client.get("/openapi.json").json()["paths"]
+
+
+def test_dashboard_never_builds_html_from_data(client):
+    page = client.get("/").text
+    for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
+        assert sink not in page

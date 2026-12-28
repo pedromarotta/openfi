@@ -5,7 +5,7 @@ so the same knobs work for `openfi serve`, Docker, or a systemd unit.
 
     OPENFI_DB_PATH      path to the SQLite store          (default: ./finance.db)
     OPENFI_API_KEYS     comma-separated API keys apps use to authenticate
-                       (unset => OPEN mode: no auth, logged loudly — dev only)
+                       (unset => OPEN mode: no auth, this machine only)
     OPENFI_API_HOST     bind host                          (default: 127.0.0.1)
     OPENFI_API_PORT     bind port                          (default: 8000)
     OPENFI_CORS_ORIGINS comma-separated allowed origins    (default: none)
@@ -19,6 +19,10 @@ from dataclasses import dataclass
 
 def _csv(name: str) -> list[str]:
     return [x.strip() for x in os.getenv(name, "").split(",") if x.strip()]
+
+
+# Without API keys the service only listens on, and answers to, these.
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 
 @dataclass(frozen=True)

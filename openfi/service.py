@@ -16,11 +16,12 @@ from openfi.sync import sync_all
 from openfi.sync.orchestrator import SyncResult
 
 from .bootstrap import load_connectors
+from .settings import load_service_settings
 
 
 def open_db(db_path: str | None = None) -> sqlite3.Connection:
-    """Open (and migrate) the store. `db_path` overrides the default location."""
-    return db.connect(db_path) if db_path else db.connect()
+    """Open (and migrate) the store: `db_path`, else OPENFI_DB_PATH, else ./finance.db."""
+    return db.connect(db_path or load_service_settings().db_path)
 
 
 # --- Discovery / freshness -------------------------------------------------

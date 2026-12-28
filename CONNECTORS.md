@@ -3,7 +3,8 @@
 A connector teaches openfi how to read one provider (a bank, wallet, broker, card,
 exchange…). It's small: a few **pure functions** that describe an HTTP request and
 map the response onto normalized models, wired together by one `ConnectorSpec`.
-Connectors are read-only — the write-guard blocks anything that looks mutating.
+Connectors are read-only — the write-guard refuses anything that isn't a plain read,
+except logins, known report requests and what you mark as a read (see `read_post` below).
 
 You can ship a connector two ways:
 
@@ -19,7 +20,7 @@ there, never from the internal `core.*` modules.
 ```python
 from openfi import (
     ConnectorSpec, Operation, RequestSpec, BaseSettings,
-    Account, Transaction, Holding, Response, register, make_session,
+    Account, Transaction, Holding, HoldingsSnapshot, Response, register, make_session,
 )
 ```
 
@@ -102,15 +103,33 @@ REGISTRY = {
 }
 ```
 
+Some providers use POST to fetch data. The guard refuses those until you say the POST
+only reads, with `read_post=True`:
+
+```python
+Operation(name="get_balances", description="List balances.",
+          build=build_balances, parse=parse_balances,    # POST /v1/balances/query
+          read_post=True)
+```
+
+It doesn't open everything: a path that looks like a transfer, payment or order is
+refused anyway.
+
 `parse` may return a single model, a list, or a `MovementsPage`; the orchestrator
 flattens whatever you return and routes it by type (see **Models** below).
 
-The runtime does `build -> HTTP (through the guard) -> parse` for you. For flows
+The runtime does `build -> HTTP (through the guard) -> parse` for you. A response with
+status 400 or above is an error before it gets to `parse`. A `driver` has to check the
+status of its own requests, and `parse` should raise if a 200 isn't what it expects:
+returning nothing counts as a good sync and leaves the old balance there. For flows
 that aren't a single request (create-report → poll → download; two-step token
 exchange), set `Operation(driver=...)` — a callable `(session, settings, params)
--> raw_text` — and `parse` runs on the result. For steps that can't be replayed
+-> raw_text` — and `parse` runs on the result. `read_post` doesn't reach a driver's
+requests: it marks each POST that only reads itself, with
+`session.request("POST", ..., read_post_ok=True)`. For steps that can't be replayed
 without a real browser (client-side-encrypted logins, SSO), set
-`transport="browser"` and provide a `browser_runner` on the spec.
+`transport="browser"` and provide a `browser_runner` on the spec. If it logs in and the
+login fails, raise `openfi.AuthError`: nothing else in that sync will try to log in again.
 
 ### 3. Registration — `__init__.py`
 
@@ -152,10 +171,16 @@ them idempotently:
 
 `source` is stamped from the connector name if you leave it blank. For
 `Transaction`, set `external_id` to a stable per-source id (or a `voucher`); if you
-can't, the orchestrator hashes the salient fields so re-syncs don't duplicate.
+can't, the orchestrator hashes the salient fields (and `account_id`, if you set it) so
+re-syncs don't duplicate; identical rows in one result are kept as separate movements.
 Returning any `Holding`s replaces that source's full holdings snapshot (so sold-out
 positions disappear) — so only return holdings from an op that yields the complete
-current set.
+current set. An empty list changes nothing, because it could mean "didn't ask". If the
+provider really said there are no positions, return `HoldingsSnapshot([])` and the
+stored ones are removed.
+
+If one operation fails, what the others returned is still saved and the sync is
+recorded as an error.
 
 ## Discovery (how plugins are found)
 

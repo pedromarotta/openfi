@@ -4,6 +4,8 @@
 - transactions are insert-or-ignore (history is immutable); `first_seen_at` is
   set only on first insert and drives alerting. `upsert_transactions` returns the
   rows actually inserted so the caller can alert on genuinely-new movements.
+- the upsert_* / replace_holdings writes don't commit: the caller does, so one sync
+  is saved whole or not at all (see orchestrator.persist).
 - freshness primitives (`last_ok_sync`, `stale_connectors`) are the single source
   of truth the dashboard / poll runner / alerts read.
 """
@@ -44,7 +46,6 @@ def upsert_accounts(conn: sqlite3.Connection, accounts: Iterable[Account],
              a.alias, a.cbu, a.balance, _json(a.raw), now),
         )
         n += 1
-    conn.commit()
     return n
 
 
@@ -71,7 +72,6 @@ def upsert_transactions(conn: sqlite3.Connection, txns: Iterable[Transaction],
         )
         if cur.rowcount == 1:
             inserted.append(t)
-    conn.commit()
     return inserted
 
 
@@ -98,7 +98,6 @@ def upsert_holdings(conn: sqlite3.Connection, holdings: Iterable[Holding],
              h.as_of, _json(h.raw), now),
         )
         n += 1
-    conn.commit()
     return n
 
 

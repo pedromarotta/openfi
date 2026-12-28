@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterator
 
 from openfi.core.errors import AuthError, ConnectorError
-from openfi.core.models import Account, Holding, Transaction
+from openfi.core.models import Account, Holding, HoldingsSnapshot, Transaction
 from openfi.core.operations import Operation, RequestSpec
 from openfi.core.session import Response, Session
 
@@ -222,6 +222,11 @@ def parse_flex(resp: Response) -> list:
             as_of=_flex_date(a.get("reportDate")),
             raw=dict(a),
         ))
+    # The section is there but empty: nothing is held any more. Without the section
+    # the query just didn't ask, so stored holdings stay. Real IBKR output for an
+    # account with no positions has not been seen; this shape is assumed.
+    if not out and next(_iter(root, "OpenPositions"), None) is not None:
+        out.append(HoldingsSnapshot([]))
 
     for t in _iter(root, "Trade"):
         a = t.attrib

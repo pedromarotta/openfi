@@ -22,13 +22,14 @@ import json
 from pathlib import Path
 from typing import Any
 
-from openfi.core.config import REPO_ROOT
+from openfi.core.errors import AuthError
 from openfi.core.session import Session, make_session
 
 from ..config import Settings
 
-# Matches the *.storage.json gitignore rule — cookies stay local, never committed.
-COOKIE_FILE = REPO_ROOT / "galicia.storage.json"
+# In the current directory, like finance.db. Matches the *.storage.json gitignore
+# rule — cookies stay local, never committed.
+COOKIE_FILE = Path("galicia.storage.json")
 
 
 def fill_login_form(page, settings: Settings) -> None:
@@ -54,6 +55,25 @@ def fill_login_form(page, settings: Settings) -> None:
     page.wait_for_selector("#submitButton:not([disabled])", timeout=20_000)
 
 
+def on_login_page(url: str) -> bool:
+    return "/login" in url.lower()          # the form posts to /Users/LogIn
+
+
+def submit_login(page, settings: Settings, timeout_ms: int) -> None:
+    """Fill the form on /login and submit it ONCE. Raises AuthError if we're still
+    there after the wait, which leaves time to clear an MFA step by hand."""
+    fill_login_form(page, settings)              # types + waits for enabled button
+    page.click("#submitButton")                  # onclick=SubmitLoginForm()
+    try:
+        page.wait_for_url(lambda url: not on_login_page(url), timeout=timeout_ms)
+    except Exception as e:
+        # We may have left /login and only the landing page was slow to load.
+        if on_login_page(page.url):
+            raise AuthError("Galicia login failed: still on the login page. Check "
+                            "GALICIA_DNI / GALICIA_USUARIO / GALICIA_CLAVE before "
+                            "syncing again.") from e
+
+
 def login_and_get_cookies(
     settings: Settings,
     *,
@@ -75,19 +95,7 @@ def login_and_get_cookies(
         page = context.new_page()
         page.goto(f"{settings.base_url}/login", wait_until="domcontentloaded")
 
-        fill_login_form(page, settings)              # types + waits for enabled button
-        page.click("#submitButton")                  # onclick=SubmitLoginForm()
-
-        # Wait until we've left /login (dashboard redirect) or an MFA step that
-        # the user clears by hand. Be generous; MFA is human-paced.
-        try:
-            page.wait_for_url(
-                lambda url: "/login" not in url,
-                timeout=timeout_ms,
-            )
-        except Exception:
-            # Not fatal: maybe MFA is mid-flight. Give the landing a moment.
-            page.wait_for_timeout(2_000)
+        submit_login(page, settings, timeout_ms)
 
         # Touch the cuentas host so its SSO cookies are issued into the context.
         try:
@@ -131,6 +139,9 @@ def seed_session(settings: Settings, cookies: list[dict[str, Any]]) -> Session:
 
 
 def save_cookies(cookies: list[dict[str, Any]], path: Path = COOKIE_FILE) -> Path:
+    # Cookies are a live login: make the file private before anything is in it.
+    path.touch(mode=0o600)
+    path.chmod(0o600)
     path.write_text(json.dumps(cookies, indent=2), encoding="utf-8")
     return path
 

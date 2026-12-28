@@ -29,7 +29,7 @@ def fixture(name: str) -> Response:
 
 def settings(**over) -> Settings:
     base = dict(
-        dni="44254757", usuario="myuser", clave="secret",
+        dni="12345678", usuario="myuser", clave="secret",
         backend="curl_cffi", impersonate="chrome",
         base_url="https://onlinebanking.bancogalicia.com.ar",
         cuentas_url="https://cuentas.bancogalicia.com.ar",
@@ -128,10 +128,13 @@ def test_parse_movimientos_cerrarsesion():
         ops.MOVIMIENTOS_CUENTA.parse(body)
 
 
-def test_parse_tolerates_empty_and_missing_keys():
-    empty = Response(status_code=200, headers={}, text="{}", url="x")
-    assert ops.SECCION_MIS_CUENTAS.parse(empty) == []
-    assert ops.MOVIMIENTOS_CUENTA.parse(empty).transactions == []
+@pytest.mark.parametrize("op", [ops.SECCION_MIS_CUENTAS, ops.MOVIMIENTOS_CUENTA])
+@pytest.mark.parametrize("text", ["<html><form id='login'></form></html>", "{}", "[]",
+                                  '{"IsError":false,"Model":null}'])
+def test_parse_without_data_is_an_error_not_an_empty_result(op, text):
+    from openfi.core.errors import AuthError
+    with pytest.raises(AuthError, match="no data"):
+        op.parse(Response(status_code=200, headers={}, text=text, url="x"))
 
 
 def test_parse_raises_on_expired_session():

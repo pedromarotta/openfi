@@ -14,6 +14,8 @@ captures/*
 !captures/.gitkeep
 finance.db
 finance.db-*
+demo.db
+demo.db-*
 *.storage.json
 logs/
 files.zip

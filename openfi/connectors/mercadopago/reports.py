@@ -28,7 +28,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
-from openfi.core.errors import AuthError
+from openfi.core.errors import AuthError, ConnectorError
 from openfi.core.models import Account, MovementsPage, Transaction
 from openfi.core.operations import Operation, RequestSpec
 from openfi.core.session import Response
@@ -59,9 +59,11 @@ def _iso(d: datetime) -> str:
     return d.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _list_files(session, s: MPSettings) -> list[dict]:
+def _list_files(session, s: MPSettings, *, required: bool = False) -> list[dict]:
     r = session.request("GET", f"/v1/account/{_FAMILY}/list", headers=_auth(s))
     if not r.ok:
+        if required:
+            raise ConnectorError(f"release_report list -> {r.status_code}")
         return []
     data = r.json()
     return data if isinstance(data, list) else (data.get("results") or [])
@@ -76,7 +78,9 @@ def release_report_driver(session, settings: MPSettings, params: dict | None) ->
     begin = params.get("begin_date") or _iso(end - timedelta(days=days))
     fin = params.get("end_date") or _iso(end)
 
-    before = {it.get("file_name") for it in _list_files(session, settings) if it.get("file_name")}
+    # Without this list, an old report would look like the new one.
+    before = {it.get("file_name") for it in _list_files(session, settings, required=True)
+              if it.get("file_name")}
 
     created = session.request(
         "POST", f"/v1/account/{_FAMILY}",
@@ -107,7 +111,11 @@ def parse_release_report(account_key: str, currency: str = "ARS") -> Callable[[R
     source = f"mp_{account_key}"
 
     def parse(resp: Response) -> list:
-        rows = list(csv.DictReader(io.StringIO(resp.text), delimiter=";"))
+        reader = csv.DictReader(io.StringIO(resp.text), delimiter=";")
+        missing = [c for c in ("DATE", "BALANCE_AMOUNT") if c not in (reader.fieldnames or [])]
+        if missing:
+            raise ConnectorError(f"release_report CSV has no {' or '.join(missing)} column")
+        rows = list(reader)
         txns: list[Transaction] = []
         last_balance: float | None = None
         for row in rows:

@@ -30,7 +30,7 @@ from openfi.core.models import Transaction  # noqa: E402
 from openfi.core.session import Response  # noqa: E402
 from openfi.connectors.ibkr import operations as ibkr  # noqa: E402
 from openfi.connectors.ibkr.config import load_settings  # noqa: E402
-from openfi.storage import connect  # noqa: E402
+from openfi.service import open_db  # noqa: E402
 from openfi.sync import orchestrator  # noqa: E402
 
 _PAUSE_BETWEEN_WINDOWS_S = 8   # stay well under the 1 req/s, 10 req/min Flex pacing
@@ -56,7 +56,7 @@ def main(argv: list[str]) -> int:
 
     settings = load_settings()
     settings.require("flex_token", "query_id")
-    conn = connect()
+    conn = open_db()
     session = orchestrator_session = None
     total_new = 0
     try:

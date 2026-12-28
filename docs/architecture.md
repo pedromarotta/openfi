@@ -6,17 +6,19 @@ the top-level import namespace):
 ```
 openfi/                  the service + public SDK
   __init__.py   stable SDK facade connectors import (ConnectorSpec, Operation, …)
-  cli.py        list / sync / status / serve / new-connector
+  cli.py        list / sync / status / serve / demo / new-connector
+  demo.py       made-up data for `openfi demo` (stored in ./demo.db)
   service.py    connector-agnostic ops the API AND cli call (the MCP seam too)
   bootstrap.py  connector discovery: bundled + `openfi.connectors` entry points
   settings.py   service config (OPENFI_API_KEYS, OPENFI_DB_PATH, host/port, CORS)
   scaffold.py   `new-connector` plugin-package generator
-  api/          FastAPI app: app.py, routes.py, deps.py (auth+DB), schemas.py
+  api/          FastAPI app: app.py, routes.py, deps.py (auth+DB), schemas.py,
+                dashboard.html (served at /)
   core/
     registry.py   ConnectorSpec registry; cadence + enable logic
     operations.py Operation = (build, parse); run() funnel; multi-step drivers
     session.py    backend-agnostic HTTP: curl_cffi (TLS/JA3 impersonation) | httpx
-    guard.py      read-only write-guard, runs on every request before the network
+    guard.py      read-only write-guard, runs on every Session request before the network
     models.py     Account / Transaction / Holding / MovementsPage (normalized)
     config.py     BaseSettings (transport knobs, shared by all connectors)
     errors.py     typed errors: Auth / Blocked / WriteGuard

@@ -8,7 +8,9 @@ OAuth/cookies. The connector registers automatically once `IBKR_FLEX_TOKEN` is s
 2. Create a **Flex Query** (*Performance & Reports → Flex Queries → Activity*)
    including the sections you want — Open Positions, Trades, Cash Transactions,
    Cash Report — and note its **Query ID** → `IBKR_QUERY_ID`. The report's date
-   window is defined in the query itself, not via the API.
+   window is defined in the query itself, not via the API. In the Trades section,
+   include **Trade ID**: without it, partial fills of one order share an ID and only
+   one is kept.
 3. Put both in `.env`, then:
 
 ```bash

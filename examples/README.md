@@ -1,6 +1,6 @@
 # Examples — building an app on openfi
 
-Start the service, then point either example at it.
+Start the service, then point the example at it.
 
 ```bash
 export OPENFI_API_KEYS="demo-key"
@@ -17,19 +17,11 @@ export OPENFI_KEY=demo-key
 python examples/python_client.py
 ```
 
-## HTML dashboard (`dashboard.html`)
+## Dashboard
 
-A single, zero-dependency file. Open it in a browser, enter the server URL + key,
-and hit **Load**. Because it runs in the browser, the server must allow its origin:
-
-```bash
-# allow a dashboard served from localhost:5500 (e.g. VS Code Live Server)
-export OPENFI_CORS_ORIGINS="http://localhost:5500"
-openfi serve
-```
-
-Then serve the file from that origin (any static server), or just open it directly
-and use a browser CORS-dev extension while experimenting.
+It's part of the server now: run `openfi serve`, then open http://127.0.0.1:8000/ and
+enter the key. The page is one file with no dependencies,
+[`openfi/api/dashboard.html`](../openfi/api/dashboard.html), if you want to copy it.
 
 ## Anything else
 

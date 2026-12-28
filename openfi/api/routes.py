@@ -2,19 +2,22 @@
 the blocking sqlite calls don't stall the event loop); `POST /sync` is too, since
 it does blocking network I/O to each provider.
 
-Every data endpoint depends on `require_key`; `/health` is public.
+Every data endpoint depends on `require_key`; `/health` is public, and so is the
+dashboard page at `/`, which holds no data.
 """
 
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import FileResponse
 
 from openfi.storage import repo
 
 from .. import __version__, service
-from .deps import get_conn, get_settings, require_key
+from .deps import get_conn, get_settings, require_key, require_own_origin
 from .schemas import (
     AccountOut,
     ConnectorOut,
@@ -28,6 +31,11 @@ from .schemas import (
 )
 
 router = APIRouter()
+
+
+@router.get("/", include_in_schema=False)
+def dashboard():
+    return FileResponse(Path(__file__).with_name("dashboard.html"), media_type="text/html")
 
 
 @router.get("/health", response_model=HealthOut, tags=["meta"])
@@ -109,7 +117,7 @@ def syncs(
 
 
 @router.post("/sync", response_model=list[SyncResultOut], tags=["sync"],
-             dependencies=[Depends(require_key)])
+             dependencies=[Depends(require_key), Depends(require_own_origin)])
 def sync(
     conn: sqlite3.Connection = Depends(get_conn),
     connector: list[str] | None = Query(

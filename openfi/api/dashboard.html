@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>openfi dashboard (example)</title>
+  <title>openfi</title>
   <style>
     :root { color-scheme: light dark; --bg:#fff; --fg:#111; --muted:#666; --card:#f6f6f7; --line:#e2e2e5; --accent:#2b7; }
     @media (prefers-color-scheme: dark) { :root { --bg:#0d0d0f; --fg:#eee; --muted:#999; --card:#1a1a1d; --line:#2a2a2e; } }
@@ -22,7 +22,7 @@
     table { width:100%; border-collapse: collapse; }
     th, td { text-align:left; padding:.45rem .5rem; border-bottom:1px solid var(--line); font-variant-numeric: tabular-nums; }
     th { color: var(--muted); font-weight:600; font-size:.8rem; }
-    td.num { text-align:right; }
+    th.num, td.num { text-align:right; }
     .neg { color:#e55; } .pos { color: var(--accent); }
     #err { color:#e55; padding:0 1.25rem; }
     .muted { color: var(--muted); }
@@ -31,49 +31,60 @@
 <body>
   <header>
     <h1>openfi</h1>
-    <input id="url" size="26" placeholder="http://127.0.0.1:8000" />
-    <input id="key" size="18" type="password" placeholder="API key (if any)" />
+    <input id="key" size="18" type="password" placeholder="API key" aria-label="API key" hidden />
     <button id="load">Load</button>
   </header>
   <p id="err"></p>
   <main>
     <div id="cards" class="cards"></div>
     <h2>Accounts</h2>
-    <table id="accounts"><tbody class="muted"><tr><td>Enter your server URL + key and hit Load.</td></tr></tbody></table>
+    <table id="accounts"></table>
+    <h2>Holdings</h2>
+    <table id="holdings"></table>
     <h2>Latest transactions</h2>
-    <table id="txns"><tbody></tbody></table>
+    <table id="txns"></table>
   </main>
 
   <script>
-    // A single-file, zero-dependency example. The server must allow this page's
-    // origin via OPENFI_CORS_ORIGINS (or serve this file from the same origin).
+    // Served by `openfi serve` at /, so it always talks to its own server.
+    // Everything from the API is written with textContent: descriptions are typed
+    // by whoever sent the money, and must never run as HTML next to the API key.
     const $ = (id) => document.getElementById(id);
     const fmt = (n, ccy) => n == null ? "" : n.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2}) + (ccy ? " " + ccy : "");
 
-    async function api(base, key, path) {
-      const res = await fetch(base.replace(/\/$/, "") + path, {
-        headers: key ? { "X-API-Key": key } : {},
-      });
+    // content: text, or a list of child elements.
+    function el(tag, content, cls) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (Array.isArray(content)) node.append(...content);
+      else node.textContent = content ?? "";
+      return node;
+    }
+
+    async function api(path, key) {
+      const res = await fetch(path, { headers: key ? { "X-API-Key": key } : {} });
+      if (res.status === 401) throw new Error("Wrong or missing API key.");
       if (!res.ok) throw new Error(path + " -> HTTP " + res.status);
       return res.json();
     }
 
     async function load() {
-      const base = $("url").value.trim() || "http://127.0.0.1:8000";
       const key = $("key").value.trim();
       $("err").textContent = "";
       try {
-        localStorage.setItem("openfi_url", base); localStorage.setItem("openfi_key", key);
-        const [summary, accounts, txns] = await Promise.all([
-          api(base, key, "/summary"),
-          api(base, key, "/accounts"),
-          api(base, key, "/transactions?limit=25"),
+        const [summary, accounts, holdings, txns] = await Promise.all([
+          api("/summary", key),
+          api("/accounts", key),
+          api("/holdings", key),
+          api("/transactions?limit=25", key),
         ]);
+        if (key) localStorage.setItem("openfi_key", key);
         renderCards(summary);
         renderAccounts(accounts);
+        renderHoldings(holdings);
         renderTxns(txns.items);
       } catch (e) {
-        $("err").textContent = e.message + " — is `openfi serve` running, the key correct, and CORS allowed?";
+        $("err").textContent = e.message;
       }
     }
 
@@ -82,22 +93,48 @@
       for (const [ccy, amt] of Object.entries(s.cash_by_currency)) cells.push(["Cash " + ccy, fmt(amt)]);
       for (const [ccy, amt] of Object.entries(s.holdings_value_by_currency)) cells.push(["Holdings " + ccy, fmt(amt)]);
       cells.push(["Transactions", s.counts.transactions.toLocaleString()]);
-      $("cards").innerHTML = cells.map(([k, v]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+      $("cards").replaceChildren(...cells.map(([k, v]) => el("div", [el("div", k, "k"), el("div", v, "v")], "card")));
+    }
+
+    // The last column is a number, aligned right.
+    function renderTable(id, heads, rows) {
+      const row = (tag, cells) => el("tr", cells.map((c, i) => el(tag, c, i === cells.length - 1 ? "num" : "")));
+      $(id).replaceChildren(
+        el("thead", [row("th", heads)]),
+        el("tbody", rows.map(cells => row("td", cells))),
+      );
     }
 
     function renderAccounts(accts) {
-      const rows = accts.map(a => `<tr><td>${a.source}</td><td>${a.kind}</td><td>${a.currency}</td><td class="num">${fmt(a.balance)}</td></tr>`).join("");
-      $("accounts").innerHTML = `<thead><tr><th>Source</th><th>Kind</th><th>Ccy</th><th class="num">Balance</th></tr></thead><tbody>${rows}</tbody>`;
+      renderTable("accounts", ["Source", "Kind", "Ccy", "Balance"],
+        accts.map(a => [a.source, a.kind, a.currency, fmt(a.balance)]));
+    }
+
+    function renderHoldings(items) {
+      renderTable("holdings", ["Symbol", "Quantity", "Value"],
+        items.map(h => [h.symbol, h.quantity.toLocaleString(undefined, {maximumFractionDigits:8}), fmt(h.market_value, h.currency)]));
     }
 
     function renderTxns(items) {
-      const rows = items.map(t => `<tr><td>${t.date}</td><td>${t.source}</td><td>${(t.description||"").slice(0,50)}</td><td class="num ${t.amount<0?'neg':'pos'}">${fmt(t.amount, t.currency)}</td></tr>`).join("");
-      $("txns").innerHTML = `<thead><tr><th>Date</th><th>Source</th><th>Description</th><th class="num">Amount</th></tr></thead><tbody>${rows}</tbody>`;
+      renderTable("txns", ["Date", "Source", "Description", "Amount"],
+        items.map(t => [t.date, t.source, (t.description || "").slice(0, 50), fmt(t.amount, t.currency)]));
+      $("txns").querySelectorAll("td.num").forEach((td, i) => td.classList.add(items[i].amount < 0 ? "neg" : "pos"));
+    }
+
+    async function start() {
+      $("key").value = localStorage.getItem("openfi_key") || "";
+      try {
+        const open = (await api("/health")).auth === "open";
+        $("key").hidden = open;
+        if (open || $("key").value) load();
+        else $("err").textContent = "Enter one of your OPENFI_API_KEYS and hit Load.";
+      } catch (e) {
+        $("err").textContent = e.message;
+      }
     }
 
     $("load").addEventListener("click", load);
-    $("url").value = localStorage.getItem("openfi_url") || "http://127.0.0.1:8000";
-    $("key").value = localStorage.getItem("openfi_key") || "";
+    start();
   </script>
 </body>
 </html>

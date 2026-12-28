@@ -1,9 +1,18 @@
 # Security Policy
 
 openfi handles financial data, so security matters. It's designed to minimize risk:
-it runs on your own machine, is **read-only** (a write-guard blocks state-mutating
-requests), stores data in a local SQLite file, and sends nothing to third parties —
+it runs on your own machine, is **read-only** (see below), stores data in a local SQLite file, and sends nothing to third parties —
 it talks only to each provider's own API and your disk.
+
+The write-guard checks every direct request: anything that isn't a plain read is refused,
+except logins, known report requests and what a connector marks as a read. A POST to a path
+that looks like a transfer, payment or order is refused even if a connector marks it as a
+read. `<CONNECTOR>_READ_ONLY=false` switches off everything but that last check, so leave it
+alone.
+
+What runs in a browser (the Galicia login and movements, and the unfinished Belo connector)
+doesn't go through the guard. A plugin is code you trust: nothing stops one from making
+requests of its own.
 
 ## Reporting a vulnerability
 
@@ -27,8 +36,8 @@ reasonable window before disclosing publicly.
 
 ## Operator hardening (self-hosters)
 
-- Always set `OPENFI_API_KEYS` before binding the API beyond localhost; open mode
-  is for local dev only and is logged loudly.
+- Without `OPENFI_API_KEYS` the API only listens on, and answers to, your own machine;
+  `openfi serve` won't start on any other address until you set it.
 - Put TLS (a reverse proxy) in front of the API; treat keys like passwords.
 - Only install connector plugins you trust — a plugin is Python that runs in your
   process.

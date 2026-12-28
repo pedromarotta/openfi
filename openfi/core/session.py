@@ -115,7 +115,7 @@ class Session:
         """Issue a request through the active backend.
 
         `url` may be absolute or a path (joined onto settings.base_url).
-        `read_post_ok` lets a declared read-only operation use POST to fetch data.
+        `read_post_ok` lets a POST that only fetches data through the guard.
         `extra_mutating` adds per-connector mutating-path substrings to the guard.
         Extra kwargs (headers, json, data, params, cookies) pass through to the
         backend; both backends accept the same common names.

@@ -32,6 +32,8 @@ def connect(db_path: Path | str | None = None, *,
     request still gets its own connection, so there's no cross-request sharing).
     """
     target = ":memory:" if db_path == ":memory:" else str(db_path or DB_PATH)
+    if target != ":memory:" and not Path(target).exists():
+        Path(target).touch(mode=0o600)      # account data: only this user can read it
     conn = sqlite3.connect(target, check_same_thread=check_same_thread)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")

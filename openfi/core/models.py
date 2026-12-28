@@ -76,3 +76,11 @@ class Holding:
     unrealized_pl: float | None = None
     as_of: str | None = None          # snapshot timestamp/date
     raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class HoldingsSnapshot:
+    """The complete set of positions a source holds right now. Unlike a bare list
+    of Holding, it can be empty: "holds nothing", so the stored ones are dropped."""
+
+    holdings: list[Holding]

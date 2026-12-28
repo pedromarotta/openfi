@@ -21,6 +21,8 @@ __pycache__/
 # Local SQLite store (account data — keep local only)
 finance.db
 finance.db-*
+demo.db
+demo.db-*
 
 # Scheduled-sync logs (LaunchAgent output)
 logs/

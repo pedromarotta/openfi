@@ -4,6 +4,7 @@ The balance op is provisional (endpoint confirmed by tools/mp_probe.py); its tes
 locks the parser shape we expect, to be reconfirmed against a real response.
 """
 
+import json
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,7 @@ import pytest
 from openfi.connectors.mercadopago.config import MPSettings, load_settings
 from openfi.connectors.mercadopago import operations as mp
 from openfi.connectors.mercadopago import reports as mpr
+from openfi.core.errors import ConnectorError
 from openfi.core.models import Account, MovementsPage
 from openfi.core.session import Response
 
@@ -109,6 +111,34 @@ def test_release_report_external_ids_unique():
                 if isinstance(o, MovementsPage))
     ids = [t.external_id for t in page.transactions]
     assert len(set(ids)) == len(ids)
+
+
+class _ReportSession:
+    """Answers the report list from `lists`, in order; records what was asked."""
+
+    def __init__(self, *lists):
+        self.lists, self.calls = list(lists), []
+
+    def request(self, method, path, **kw):
+        self.calls.append((method, path.rsplit("/", 1)[-1]))
+        if path.endswith("/list"):
+            status, files = self.lists.pop(0)
+            return Response(status, {}, json.dumps([{"file_name": f} for f in files]), path)
+        return Response(200, {}, path, path)
+
+
+def test_no_report_is_created_if_the_existing_ones_are_unknown():
+    session = _ReportSession((500, []), (200, ["old-2025-01.csv"]))
+    with pytest.raises(ConnectorError, match="list -> 500"):
+        mpr.release_report_driver(session, _settings(), None)
+    assert session.calls == [("GET", "list")]
+
+
+def test_a_failed_poll_is_tried_again(monkeypatch):
+    monkeypatch.setattr(mpr.time, "sleep", lambda s: None)
+    old, new = "old-2025-01.csv", "new-2026.csv"
+    session = _ReportSession((200, [old]), (500, []), (200, [old]), (200, [old, new]))
+    assert mpr.release_report_driver(session, _settings(), None).endswith(new)
 
 
 # --- guard: report POST is a declared read export -------------------------

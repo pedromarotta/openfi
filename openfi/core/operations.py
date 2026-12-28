@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from .config import BaseSettings
+from .errors import AuthError, ConnectorError
 from .session import Response, Session
 
 
@@ -61,6 +62,9 @@ class Operation:
     # parse() on a synthetic Response wrapping that text. When set, it takes
     # precedence over build()/run().
     driver: Callable[..., str] | None = None
+    # The POST from build() only fetches data; the guard refuses it otherwise. A driver
+    # passes read_post_ok=True on its own requests instead.
+    read_post: bool = False
 
 
 def fetch_raw(
@@ -73,13 +77,20 @@ def fetch_raw(
     """
     spec = op.build(params or {}, session.settings)
     return session.request(
-        spec.method, spec.path, read_post_ok=op.read_only, **spec.to_kwargs()
+        spec.method, spec.path, read_post_ok=op.read_post, **spec.to_kwargs()
     )
 
 
 def run(session: Session, op: Operation, params: dict[str, Any] | None = None) -> Any:
-    """Execute an operation end-to-end: build -> request -> parse."""
-    return op.parse(fetch_raw(session, op, params))
+    """Execute an operation end-to-end: build -> request -> parse.
+
+    An HTTP error raises before parse: a parser that tolerates missing keys would
+    read an error body as "no accounts" and the sync would count as ok."""
+    resp = fetch_raw(session, op, params)
+    if resp.status_code >= 400:
+        error = AuthError if resp.status_code == 401 else ConnectorError
+        raise error(f"{op.name} -> HTTP {resp.status_code}")
+    return op.parse(resp)
 
 
 # ---------------------------------------------------------------------------

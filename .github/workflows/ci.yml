@@ -27,3 +27,24 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest -q
+
+  wheel:
+    name: wheel installs and runs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build
+        run: pip wheel . --no-deps -w dist
+      - name: Install in a clean venv
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install "$(ls "$PWD"/dist/openfi-*.whl)[api]"
+      - name: Run from an empty folder
+        run: |
+          mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
+          "$RUNNER_TEMP/venv/bin/openfi" list
+      - name: The dashboard is in the wheel
+        run: python -m zipfile -l dist/openfi-*.whl | grep openfi/api/dashboard.html

@@ -8,7 +8,8 @@ either header::
     X-API-Key: <key>
 
 If no keys are configured the service runs in OPEN mode (no auth) — convenient for
-local development, and logged loudly at startup so it's never a silent surprise.
+local use, and logged loudly at startup so it's never a silent surprise. In open
+mode only this machine is answered (see app.py) and other sites can't trigger a sync.
 Keys are compared in constant time.
 """
 
@@ -60,3 +61,17 @@ def require_key(
                    "or 'X-API-Key: <key>').",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+
+def require_own_origin(
+    request: Request,
+    settings: ServiceSettings = Depends(get_settings),
+    origin: str | None = Header(default=None),
+) -> None:
+    """In open mode, refuse a POST sent by another website's page. Browsers always
+    send Origin on those; curl and the Python client don't."""
+    if settings.auth_enabled or origin is None:
+        return
+    if origin != str(request.base_url).rstrip("/") and origin not in settings.cors_origins:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Cross-origin request refused (see OPENFI_CORS_ORIGINS).")

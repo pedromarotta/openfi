@@ -30,6 +30,7 @@ from openfi.core.models import (
     Account,
     AuthState,
     Holding,
+    HoldingsSnapshot,
     MovementsPage,
     Transaction,
 )
@@ -53,6 +54,7 @@ __all__ = [
     "Account",
     "Transaction",
     "Holding",
+    "HoldingsSnapshot",
     "MovementsPage",
     "AuthState",
     # operation machinery
