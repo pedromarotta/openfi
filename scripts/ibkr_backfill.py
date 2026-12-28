@@ -10,8 +10,8 @@ snapshot would clobber your current holdings. The daily sync owns those.
 Idempotent: transactions dedupe by external_id (tradeID/transactionID), so
 overlapping windows and re-runs never duplicate.
 
-    python scripts/ibkr_backfill.py --since 2024-12-20
-    python scripts/ibkr_backfill.py --since 2024-12-20 --window-days 180
+    python scripts/ibkr_backfill.py --since 2024-01-01
+    python scripts/ibkr_backfill.py --since 2024-01-01 --window-days 180
 
 Respects the Flex pacing limit (a short pause between windows).
 """
