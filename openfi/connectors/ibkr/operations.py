@@ -6,7 +6,7 @@
     GET {Url}?t=&q={ReferenceCode}&v=3
         -> the FlexQueryResponse statement XML, OR a not-ready response
            (<FlexStatementResponse> with <ErrorCode>1019</ErrorCode> = generation
-           in progress -> retry). 1020 / other codes are hard errors.
+           in progress -> retry). Codes outside _TRY_AGAIN are hard errors.
 
 IBKR rejects requests without a User-Agent, so we set one. Flex is inherently
 read-only (it only generates statements); both calls are GET. Parsing is via
@@ -29,9 +29,12 @@ from openfi.core.session import Response, Session
 from .config import IBKRSettings
 
 _UA = {"User-Agent": "openfi-ibkr/1.0"}
-_POLL_INTERVAL_S = 5
+_POLL_INTERVAL_S = 7            # SendRequest + polls must stay within 10 req/min
 _MAX_POLLS = 12
 _RATE_LIMIT_BACKOFF_S = 15      # Flex pacing: 1 req/s, 10 req/min
+# The codes IBKR documents as "Please try again shortly":
+# https://www.ibkrguides.com/clientportal/performanceandstatements/flex3error.htm
+_TRY_AGAIN = {"1001", "1004", "1005", "1006", "1007", "1008", "1009", "1018", "1019", "1021"}
 
 _ASSET_CLASS = {
     "STK": "equity", "BOND": "bond", "CASH": "cash", "OPT": "option",
@@ -107,14 +110,14 @@ def _statement_state(text: str) -> str:
     """'ready' | 'in_progress' | raises on hard error.
 
     A ready statement is <FlexQueryResponse>. Not-ready is <FlexStatementResponse>
-    with <ErrorCode>1019</ErrorCode>. Any other FlexStatementResponse error is hard.
+    with a "try again" code. Any other FlexStatementResponse error is hard.
     """
     root = ET.fromstring(text)
     if _local(root.tag) == "FlexQueryResponse":
         return "ready"
     # FlexStatementResponse (error/in-progress envelope)
     code = _text(root, "ErrorCode")
-    if code == "1019":
+    if code in _TRY_AGAIN:
         return "in_progress"
     msg = _text(root, "ErrorMessage")
     raise AuthError(f"Flex GetStatement error: code={code} ({msg})")
@@ -163,14 +166,15 @@ def flex_statement_driver(session: Session, settings: IBKRSettings, params: dict
         td = _yyyymmdd(end)
     if fd:
         q["fd"] = fd
-    # Request SendRequest, handling two transient cases (Flex pacing is 1 req/s,
+    # Request SendRequest, handling the transient cases (Flex pacing is 1 req/s,
     # 10 req/min — so we sleep before each call):
     #   1003 "not available" / 1004 "incomplete" — the To Date isn't a finalized
     #        statement yet (today/future, weekend, mid-generation): step td back a
     #        day to the last finalized statement (the daily sync covers the gap).
-    #   1018 "Too many requests" — rate limited: back off and retry the same td.
+    #   1018 "Too many requests" and the other "try again" codes: back off and
+    #        retry the same td.
     ref = url = None
-    td_steps, rate_retries = 6, 4
+    td_steps, retries = 6, 4
     while ref is None:
         if td:
             q["td"] = td
@@ -185,9 +189,9 @@ def flex_statement_driver(session: Session, settings: IBKRSettings, params: dict
                 td = _yyyymmdd(datetime.strptime(td, "%Y%m%d").date() - timedelta(days=1))
                 td_steps -= 1
                 continue
-            if "too many requests" in msg and rate_retries > 0:
+            if _text(ET.fromstring(sr.text), "ErrorCode") in _TRY_AGAIN and retries > 0:
                 time.sleep(_RATE_LIMIT_BACKOFF_S)
-                rate_retries -= 1
+                retries -= 1
                 continue
             raise
     for _ in range(_MAX_POLLS):
@@ -197,7 +201,8 @@ def flex_statement_driver(session: Session, settings: IBKRSettings, params: dict
         if state == "ready":
             return st.text
         time.sleep(_POLL_INTERVAL_S)
-    raise AuthError("Flex statement not ready after polling (ErrorCode 1019 persisted)")
+    code = _text(ET.fromstring(st.text), "ErrorCode")
+    raise AuthError(f"Flex statement not ready after polling (ErrorCode {code} persisted)")
 
 
 # --- parse statement -------------------------------------------------------

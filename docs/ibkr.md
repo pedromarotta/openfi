@@ -20,7 +20,8 @@ python cli.py list          # confirm ibkr shows a recent "last ok sync"
 
 The flow is read-only by nature (Flex only *generates* statements): SendRequest
 returns a reference code, the connector polls until the statement is ready
-(`ErrorCode 1019` = still generating), then parses positions → `Holding`s,
+(`ErrorCode 1019` = still generating; it also waits and retries on the other codes
+IBKR marks as "try again shortly"), then parses positions → `Holding`s,
 trades + cash transactions → `Transaction`s, and per-currency cash → `Account`s.
 
 **History backfill (one-time).** A single Flex request is capped at 365 days, but

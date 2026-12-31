@@ -1,10 +1,12 @@
 """IBKR Flex parse tests — offline, against redacted XML fixtures."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from openfi.connectors.ibkr import operations as ibkr
+from openfi.connectors.ibkr.config import IBKRSettings
 from openfi.core.errors import AuthError
 from openfi.core.models import Account, Holding, Transaction
 from openfi.core.session import Response
@@ -44,6 +46,46 @@ def test_statement_state_hard_error_raises():
            '</FlexStatementResponse>')
     with pytest.raises(AuthError):
         ibkr._statement_state(bad)
+
+
+# --- driver ---------------------------------------------------------------
+def _error(code):
+    return f"<FlexStatementResponse><Status>Warn</Status><ErrorCode>{code}</ErrorCode></FlexStatementResponse>"
+
+
+@pytest.fixture
+def drive(monkeypatch):
+    """Run the driver against canned replies; returns (statement, seconds slept)."""
+    def _drive(*replies):
+        slept = []
+        monkeypatch.setattr(ibkr.time, "sleep", slept.append)
+        queue = iter(replies)
+        session = SimpleNamespace(request=lambda *a, **kw: Response(200, {}, next(queue), ""))
+        settings = IBKRSettings(base_url="https://ib.test", flex_token="t", query_id="q")
+        return ibkr.flex_statement_driver(session, settings, None), slept
+    return _drive
+
+
+@pytest.mark.parametrize("code", ["1001", "1004", "1005", "1006", "1007", "1008",
+                                  "1009", "1018", "1019", "1021"])
+def test_driver_retries_when_flex_says_try_again(drive, code):
+    send, ready = _xml("send_request.xml"), _xml("statement.xml")
+    assert drive(_error(code), send, _error(code), ready)[0] == ready
+
+
+@pytest.mark.parametrize("code", ["1012", "1015", "1020"])
+def test_driver_does_not_retry_hard_errors(drive, code):
+    with pytest.raises(AuthError, match=code):
+        drive(_error(code))
+    with pytest.raises(AuthError, match=code):
+        drive(_xml("send_request.xml"), _error(code))
+
+
+def test_slow_statement_stays_within_10_requests_per_minute(drive):
+    polls = [_error("1019")] * 11
+    _, slept = drive(_xml("send_request.xml"), *polls, _xml("statement.xml"))
+    # slept[0] is before SendRequest; the 11th request goes out after 9 poll waits
+    assert sum(slept[1:10]) >= 60
 
 
 # --- statement parse ------------------------------------------------------

@@ -38,6 +38,8 @@ follow [Semantic Versioning](https://semver.org/).
 - A Mercado Pago report with unexpected columns blanked the balance; now it's an error.
 - An expired token or a server error could count as a good sync. A response with status
   400 or above is now an error.
+- An IBKR sync failed when Flex answered "try again shortly" (busy server, rate limit,
+  data not ready), and a slow statement hit the rate limit by itself.
 - A rejected Galicia password was submitted twice in one sync, and the cookies of the
   failed login were saved.
 - Galicia balances could go stale with the sync marked ok when the session had expired.
